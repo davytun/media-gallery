@@ -31,6 +31,16 @@ interface UploadItem {
   error?: string;
 }
 
+function createLocalId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -146,7 +156,7 @@ export function PhotoUploader({
         continue;
       }
       accepted.push({
-        localId: crypto.randomUUID(),
+        localId: createLocalId(),
         file,
         previewUrl: URL.createObjectURL(file),
         status: "ready",
