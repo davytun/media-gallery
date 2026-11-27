@@ -1,0 +1,769 @@
+# BNJCC Media Gallery
+## Product Requirements Document (PRD)
+
+**Version:** 1.0  
+**Target launch:** Sunday, November 29, 2026  
+**Platform:** Responsive web application  
+**Architecture:** Full-stack Next.js
+
+---
+
+## 1. Project Overview
+
+BNJCC Media Gallery is a simple online photo gallery for church events.
+
+The platform allows church members, photographers and visitors to upload, view and download photographs taken during church events.
+
+The initial release will support the 2026 Harvest celebration. However, the platform must support future events without requiring a new application.
+
+Photographs from previous events must remain accessible even after the event has ended and uploads have been closed.
+
+## 2. Project Objectives
+
+- Provide a central location for church event photographs.
+- Make uploading multiple photographs easy.
+- Allow visitors to view and download photographs without registration.
+- Allow administrators to manage events and photographs.
+- Preserve photographs for future years.
+- Deliver a fast, mobile-friendly experience.
+- Minimize development, hosting and maintenance complexity.
+
+## 3. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js App Router | Frontend and backend |
+| TypeScript | Programming language |
+| Tailwind CSS | Styling |
+| shadcn/ui | UI components |
+| Clerk | Administrator authentication |
+| Supabase PostgreSQL | Database |
+| Cloudflare R2 | Image storage |
+| Sharp | Server-side image processing |
+| AWS S3 SDK | R2 integration |
+| Vercel | Application deployment |
+| GitHub | Source control |
+
+The application will use a single repository and a single Next.js deployment on Vercel.
+
+Supabase will be used only as a database provider.
+
+No separate backend application, Redis, Docker, custom Cloudflare Workers or dedicated processing server is required for the initial release.
+
+## 4. User Types
+
+### 4.1 Public Visitors
+
+Public visitors do not need to create accounts.
+
+They can:
+
+- Browse available events.
+- View event photographs.
+- Preview individual photographs.
+- Download photographs.
+- Upload photographs to events accepting submissions.
+- Share event gallery links.
+
+### 4.2 Administrators
+
+Administrators authenticate through Clerk.
+
+They can:
+
+- Access the administration dashboard.
+- Create and edit events.
+- Publish or unpublish events.
+- Manage event cover photographs.
+- Open or close event uploads.
+- Review submitted photographs.
+- Approve or reject photographs.
+- Perform bulk moderation.
+- Upload photographs directly.
+- Delete photographs.
+
+Public registration is not required. Administrator access must be explicitly authorized on the server.
+
+## 5. Event Management
+
+Each church event has its own gallery.
+
+Examples:
+
+- Harvest 2026
+- Christmas Celebration 2026
+- Easter Celebration 2027
+- Harvest 2027
+
+Each event contains:
+
+- Event name.
+- Unique URL slug.
+- Description.
+- Event date.
+- Cover photograph.
+- Publication status.
+- Upload status.
+- Upload deadline.
+
+### Event Publication Status
+
+- Draft
+- Published
+
+Draft events are visible only to administrators.
+
+Published events are accessible to the public.
+
+### Event Upload Status
+
+- Open
+- Closed
+
+Administrators can manually open or close uploads.
+
+An optional upload deadline automatically prevents new public submissions after the specified date.
+
+Closing uploads must never automatically hide or delete existing photographs.
+
+## 6. Public Website
+
+### 6.1 Homepage
+
+The homepage should contain:
+
+- Church branding.
+- Simple introduction.
+- Featured or most recent event.
+- Available event albums.
+- Event cover photographs.
+- Event dates.
+- Links to individual galleries.
+- Simple footer.
+
+### 6.2 Event Gallery
+
+Each event has a dedicated gallery page.
+
+Example:
+
+`/events/harvest-2026`
+
+The page contains:
+
+- Event name.
+- Event cover photograph.
+- Event date.
+- Total approved photographs.
+- Responsive photograph grid.
+- Upload button when uploads are open.
+- Load more functionality.
+- Photograph preview and download actions.
+
+Only approved photographs are displayed.
+
+Photographs should be loaded incrementally rather than loading the entire gallery at once.
+
+### 6.3 Photograph Preview
+
+Clicking a photograph opens a full-screen lightbox.
+
+The lightbox supports:
+
+- Larger photograph preview.
+- Previous photograph.
+- Next photograph.
+- Download button.
+- Close button.
+- Keyboard navigation on desktop.
+- Touch navigation on mobile.
+
+The preview should not require navigating to a separate page.
+
+### 6.4 Photograph Download
+
+Visitors can download individual photographs without authentication.
+
+Downloads should use the high-quality, sanitized image version rather than the thumbnail or preview.
+
+Bulk ZIP downloads are not required for the initial release.
+
+### 6.5 Photograph Upload Page
+
+The upload page contains:
+
+- Event information.
+- Multiple-file selection.
+- Drag-and-drop support.
+- Selected photograph previews.
+- Remove photograph option.
+- Upload progress.
+- Individual upload status.
+- Retry failed uploads.
+- Upload completion message.
+- Consent confirmation.
+
+Visitors must be informed that approved photographs will become publicly accessible.
+
+## 7. Public User Flows
+
+### 7.1 Browse Photographs
+
+Visit website → View available events → Select event → Browse gallery → Select photograph → Preview photograph → Download if required.
+
+### 7.2 Upload Photographs
+
+Visit event gallery → Select upload → Choose photographs → Review selected photographs → Confirm consent → Upload → Receive completion message.
+
+Uploaded photographs remain pending until approved by an administrator.
+
+### 7.3 Closed Event
+
+Visit event gallery → Browse photographs → Preview or download photographs.
+
+The upload button is hidden or disabled when uploads are closed.
+
+Gallery accessibility remains unchanged.
+
+## 8. Administration Dashboard
+
+### 8.1 Login
+
+Administrators authenticate using Clerk.
+
+Unauthenticated or unauthorized users cannot access administrative pages or API endpoints.
+
+### 8.2 Dashboard Overview
+
+Display simple statistics:
+
+- Total events.
+- Total photographs.
+- Pending photographs.
+- Approved photographs.
+- Rejected photographs.
+
+### 8.3 Event Management
+
+Administrators can:
+
+- Create events.
+- Edit event details.
+- Set cover photographs.
+- Publish or unpublish events.
+- Open or close uploads.
+- Configure upload deadlines.
+
+Permanent event deletion is not required for the initial release.
+
+### 8.4 Photograph Management
+
+Administrators can:
+
+- View photographs by event.
+- Filter photographs by status.
+- Preview submitted photographs.
+- Select multiple photographs.
+- Approve selected photographs.
+- Reject selected photographs.
+- Delete selected photographs.
+- Upload photographs directly.
+
+Admin-uploaded photographs may be automatically approved after successful processing.
+
+### 8.5 Moderation Flow
+
+Admin logs in → Selects event → Opens pending photographs → Reviews photographs → Selects photographs → Approves or rejects → Approved photographs become publicly available.
+
+## 9. Photograph Upload Requirements
+
+### Supported Formats
+
+- JPEG
+- JPG
+- PNG
+- WebP
+
+HEIC support may be added later if required.
+
+### Initial Upload Limits
+
+| Requirement | Limit |
+|---|---|
+| Public batch size | 20 photographs |
+| Administrator batch size | 100 photographs |
+| Maximum individual file size | 20 MB |
+| Concurrent uploads | 3 |
+| Initial gallery page size | 24 photographs |
+
+Limits should be configurable.
+
+Photographs must be uploaded directly from the browser to private R2 staging storage using short-lived signed upload URLs.
+
+Large photograph files must not pass through Vercel request bodies.
+
+### Upload Flow
+
+1. User selects photographs.
+2. Browser validates file types and sizes.
+3. Backend verifies event availability and upload limits.
+4. Backend creates pending photograph records.
+5. Backend generates signed R2 upload URLs.
+6. Browser uploads photographs directly to R2.
+7. Browser notifies the backend when each upload finishes.
+8. Backend verifies the uploaded object.
+9. Backend processes the photograph.
+10. Successfully processed photographs become available for moderation.
+11. Approved photographs become visible in the public gallery.
+
+Browser validation is for user experience only. The backend must independently validate uploaded objects before processing or publication.
+
+Signed URLs must be short-lived, and finalized images must use separate object keys that public upload credentials cannot overwrite.
+
+## 10. Image Processing
+
+Image processing should remain simple.
+
+Use Sharp within the Next.js Node.js server runtime to process uploaded photographs individually.
+
+Do not process an entire batch in one serverless request.
+
+### Image Versions
+
+Each successfully processed photograph should have three versions.
+
+| Version | Purpose | Suggested size |
+|---|---|---|
+| High quality | Photograph downloads | Original resolution where practical |
+| Preview | Full-screen viewing | Maximum 1600px |
+| Thumbnail | Gallery grid | Maximum 480px |
+
+### Processing Requirements
+
+- Correct image orientation.
+- Preserve image aspect ratio.
+- Avoid unnecessary cropping.
+- Generate optimized thumbnails.
+- Generate optimized preview images.
+- Generate a high-quality downloadable version.
+- Remove sensitive EXIF metadata, including GPS information.
+- Prevent unnecessary upscaling.
+- Validate actual image content.
+- Reject corrupt or unsupported images.
+- Enforce maximum decoded image dimensions.
+
+Suggested formats:
+
+- High quality: JPEG or WebP.
+- Preview: WebP.
+- Thumbnail: WebP.
+
+The original uploaded object is temporarily retained in private staging storage until processing succeeds.
+
+After successful processing, the staging object may be deleted to reduce storage usage.
+
+The sanitized high-quality image becomes the permanent downloadable version.
+
+### Processing Failure
+
+If processing fails:
+
+- Mark the photograph as failed.
+- Do not publish it.
+- Allow processing to be retried.
+- Avoid creating duplicate photograph records or image versions.
+
+Processing should be idempotent.
+
+Verify Sharp compatibility, memory consumption and execution duration on Vercel before enabling public uploads.
+
+No dedicated queue infrastructure is required initially. Individual processing requests with controlled concurrency and retries are sufficient for the first release, provided deployment testing confirms they work reliably.
+
+## 11. Cloudflare R2 Storage
+
+Use private R2 storage for all photographs.
+
+Organize objects by event and photograph identifier.
+
+Example:
+
+```text
+events/
+  harvest-2026/
+    staging/
+      photo-id.jpg
+    photos/
+      photo-id/
+        high-quality.jpg
+        preview.webp
+        thumbnail.webp
+```
+
+### Storage Requirements
+
+- R2 credentials remain server-side.
+- Pending and rejected photographs are not publicly accessible.
+- Public image requests must only resolve approved photographs.
+- Approved photographs can be served using temporary signed read URLs.
+- Signed read URLs can be regenerated whenever a visitor returns.
+- Administrators can preview pending photographs through authorized requests.
+- Temporary staging objects can be cleaned up automatically.
+- Permanent photograph versions must not have automatic expiration rules.
+
+Closing an event does not delete its photographs.
+
+Photographs must remain available for future years as long as the application, database and storage services are maintained.
+
+## 12. Database Requirements
+
+Use PostgreSQL through Supabase.
+
+Only two core application tables are required initially.
+
+### 12.1 Events Table
+
+| Field | Type |
+|---|---|
+| id | UUID, primary key |
+| name | Text |
+| slug | Text, unique |
+| description | Text, nullable |
+| event_date | Date |
+| cover_photo_id | UUID, nullable |
+| status | Draft or published |
+| uploads_enabled | Boolean |
+| upload_deadline | Timestamp, nullable |
+| created_at | Timestamp |
+| updated_at | Timestamp |
+
+### 12.2 Photos Table
+
+| Field | Type |
+|---|---|
+| id | UUID, primary key |
+| event_id | UUID, foreign key |
+| original_filename | Text |
+| staging_key | Text, nullable |
+| high_quality_key | Text, nullable |
+| preview_key | Text, nullable |
+| thumbnail_key | Text, nullable |
+| mime_type | Text |
+| file_size | Big integer |
+| width | Integer, nullable |
+| height | Integer, nullable |
+| status | Photograph status |
+| uploaded_by | Text, nullable |
+| consent_at | Timestamp, nullable |
+| approved_at | Timestamp, nullable |
+| created_at | Timestamp |
+| updated_at | Timestamp |
+
+### Photograph Statuses
+
+- Uploading
+- Processing
+- Pending
+- Approved
+- Rejected
+- Failed
+
+### Database Rules
+
+- Every photograph belongs to an event.
+- Event slugs must be unique.
+- Event cover photographs must belong to the same event.
+- Public queries return only approved photographs belonging to published events.
+- Index event IDs, photograph statuses and creation dates.
+- Clerk manages administrator identities.
+- Database credentials and privileged operations remain server-side.
+
+Additional tables should only be introduced when necessary.
+
+## 13. Backend Requirements
+
+Use Next.js Route Handlers and server-side services.
+
+### Public Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /api/events | List published events |
+| GET | /api/events/[slug] | Get event details |
+| GET | /api/events/[slug]/photos | Get approved photographs |
+| POST | /api/events/[slug]/uploads | Initialize uploads |
+| POST | /api/uploads/[id]/complete | Verify and process upload |
+| GET | /api/photos/[id]/download | Download approved photograph |
+
+### Administrator Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /api/admin/stats | Dashboard statistics |
+| GET | /api/admin/events | List all events |
+| POST | /api/admin/events | Create event |
+| PATCH | /api/admin/events/[id] | Update event |
+| GET | /api/admin/events/[id]/photos | Manage photographs |
+| POST | /api/admin/photos/approve | Bulk approval |
+| POST | /api/admin/photos/reject | Bulk rejection |
+| DELETE | /api/admin/photos | Bulk deletion |
+
+The backend is responsible for:
+
+- Authentication and authorization.
+- Database operations.
+- Signed R2 URLs.
+- Upload verification.
+- Image processing.
+- Event availability checks.
+- Pagination.
+- Photograph moderation.
+- Error handling.
+
+Server Components may access server-side services directly where appropriate.
+
+## 14. Frontend Requirements
+
+The website should be clean, modern, minimal and photograph-focused.
+
+### Public Design
+
+- Mobile-first layout.
+- Simple navigation.
+- Large event cover photographs.
+- Responsive photograph grids.
+- Minimal decorative elements.
+- Clear upload and download buttons.
+- Skeleton loading states.
+- Empty gallery states.
+- Error and retry states.
+
+### Administrator Design
+
+- Simple dashboard layout.
+- Event management interface.
+- Photograph grid with selection controls.
+- Status filters.
+- Bulk action toolbar.
+- Confirmation dialogs for destructive actions.
+- Responsive administration pages.
+
+### Performance
+
+- Lazy-load photographs.
+- Use thumbnails for gallery grids.
+- Use preview versions for the lightbox.
+- Load 24 photographs initially.
+- Use cursor pagination or load more.
+- Avoid downloading high-quality images until requested.
+- Avoid unnecessary Vercel image optimization for already optimized R2 images.
+
+## 15. Application Routes
+
+### Public Routes
+
+```text
+/
+/events
+/events/[slug]
+/events/[slug]/upload
+```
+
+### Administrator Routes
+
+```text
+/sign-in
+/admin
+/admin/events
+/admin/events/new
+/admin/events/[id]
+/admin/events/[id]/photos
+```
+
+## 16. Project Structure
+
+```text
+src/
+  app/
+    (public)/
+    admin/
+    api/
+    sign-in/
+  components/
+    ui/
+    gallery/
+    upload/
+    admin/
+  lib/
+    auth.ts
+    db.ts
+    r2.ts
+    image-processing.ts
+    validation.ts
+  services/
+    events.ts
+    photos.ts
+    uploads.ts
+  types/
+```
+
+Keep the structure conventional and easy to maintain.
+
+Avoid unnecessary repositories, dependency injection containers, microservices and architectural layers.
+
+## 17. Security and Privacy
+
+- Protect administrator routes using Clerk.
+- Explicitly authorize administrator accounts.
+- Validate all backend inputs.
+- Keep database and R2 credentials server-side.
+- Restrict uploads to supported image formats.
+- Verify actual uploaded file sizes and contents.
+- Use short-lived signed upload URLs.
+- Bind upload completion to the authorized upload session.
+- Apply basic rate limiting and configurable event upload quotas.
+- Prevent public access to pending photographs.
+- Remove sensitive image metadata.
+- Require upload consent.
+- Provide a way to request photograph removal.
+- Confirm appropriate consent before publishing identifiable photographs, especially photographs of children.
+- Use HTTPS in production.
+
+If secure public uploads cannot be verified before launch, temporarily restrict uploads to administrators.
+
+## 18. Deployment
+
+Deploy the Next.js application to Vercel.
+
+External services:
+
+- Clerk for authentication.
+- Supabase for PostgreSQL.
+- Cloudflare R2 for photograph storage.
+
+### Environment Variables
+
+```env
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+ADMIN_USER_IDS=
+
+DATABASE_URL=
+
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+
+NEXT_PUBLIC_APP_URL=
+```
+
+Additional variables should only be introduced when required.
+
+Verify provider usage limits, billing eligibility, R2 CORS configuration and production environment variables before launch.
+
+## 19. Development Plan
+
+### Phase 1 — Project Setup
+
+- Initialize Next.js.
+- Configure Tailwind and shadcn/ui.
+- Configure Clerk.
+- Connect PostgreSQL.
+- Create database tables.
+- Configure R2.
+- Verify deployment compatibility.
+
+### Phase 2 — Backend
+
+- Event management.
+- Photograph upload.
+- Image processing.
+- Photograph retrieval.
+- Downloads.
+- Moderation.
+- Authorization.
+
+### Phase 3 — Public Website
+
+- Homepage.
+- Event listing.
+- Event gallery.
+- Photograph lightbox.
+- Upload interface.
+- Mobile responsiveness.
+
+### Phase 4 — Administration Dashboard
+
+- Dashboard overview.
+- Event creation and editing.
+- Photograph management.
+- Bulk moderation.
+- Upload controls.
+
+### Phase 5 — Testing and Deployment
+
+- Test complete user flows.
+- Test multiple-photo uploads.
+- Test image processing on Vercel.
+- Test mobile responsiveness.
+- Test administrator permissions.
+- Test event upload deadlines.
+- Test photograph privacy.
+- Deploy production application.
+- Create the Harvest 2026 event.
+- Share the website link.
+
+## 20. Launch Acceptance Criteria
+
+The application is ready when:
+
+- The production website is accessible.
+- Administrators can authenticate securely.
+- Administrators can create and publish events.
+- Visitors can browse approved photographs.
+- Visitors can preview and download photographs.
+- Multiple-photo uploads work reliably.
+- Thumbnail and preview generation work.
+- Administrators can approve or reject photographs.
+- Pending photographs cannot be accessed publicly.
+- Closing uploads does not affect existing galleries.
+- The website works on mobile and desktop.
+- Existing galleries remain accessible after the event.
+
+## 21. Out of Scope
+
+The following are not required for the initial release:
+
+- Facial recognition.
+- Face search.
+- Name tagging.
+- Artificial intelligence features.
+- Public user accounts.
+- Comments and reactions.
+- Advanced analytics.
+- Video uploads.
+- Bulk ZIP downloads.
+- Complex role management.
+- Custom Cloudflare Workers.
+- Dedicated background processing infrastructure.
+- Microservices.
+
+## 22. Long-Term Maintenance
+
+The application must support additional church events without rebuilding the platform.
+
+Maintain database backups, storage credentials and provider accounts.
+
+Monitor storage usage and hosting limits.
+
+Do not automatically delete approved photographs when events end.
+
+Future improvements should be driven by actual usage rather than anticipated complexity.
+
+## 23. Final Development Principle
+
+Build the simplest reliable solution that satisfies the church's requirements.
+
+Prioritize functionality, photograph accessibility, mobile usability, security and successful deployment.
+
+Do not introduce infrastructure or architectural complexity unless an actual requirement demands it.

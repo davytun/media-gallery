@@ -1,0 +1,253 @@
+import { randomUUID } from "node:crypto";
+import { getSql } from "@/lib/db";
+import { AppError } from "@/lib/errors";
+import { processUploadedImage } from "@/lib/image-processing";
+import {
+  buildPhotoVariantKeys,
+  buildStagingKey,
+  createPresignedUploadUrl,
+  deleteR2Object,
+  getR2ObjectBuffer,
+  headR2Object,
+  putR2Object,
+} from "@/lib/r2";
+import { getExtensionForMimeType, UPLOAD_LIMITS } from "@/lib/validation";
+import { isEventUploadsOpen } from "@/services/events";
+import type { EventRow, PhotoRow } from "@/types/database";
+
+export interface InitializedUploadItem {
+  photoId: string;
+  filename: string;
+  stagingKey: string;
+  uploadUrl: string;
+  expiresIn: number;
+}
+
+export async function initializeUploads(params: {
+  slug: string;
+  files: Array<{ filename: string; mimeType: string; fileSize: number }>;
+  consent: boolean;
+  isAdmin: boolean;
+  userId: string | null;
+}): Promise<InitializedUploadItem[]> {
+  const sql = getSql();
+  const eventRows = (await sql`
+    SELECT * FROM events WHERE slug = ${params.slug} LIMIT 1
+  `) as EventRow[];
+
+  const event = eventRows[0];
+  if (!event) {
+    throw new AppError("Event not found", 404);
+  }
+
+  if (!params.isAdmin) {
+    if (!isEventUploadsOpen(event)) {
+      throw new AppError("Uploads are not open for this event", 403);
+    }
+    if (!params.consent) {
+      throw new AppError(
+        "Upload consent confirmation is required before uploading",
+        400
+      );
+    }
+    if (params.files.length > UPLOAD_LIMITS.PUBLIC_BATCH_SIZE) {
+      throw new AppError(
+        `Public uploads are limited to ${UPLOAD_LIMITS.PUBLIC_BATCH_SIZE} photographs per batch`,
+        400
+      );
+    }
+  } else if (params.files.length > UPLOAD_LIMITS.ADMIN_BATCH_SIZE) {
+    throw new AppError(
+      `Administrator uploads are limited to ${UPLOAD_LIMITS.ADMIN_BATCH_SIZE} photographs per batch`,
+      400
+    );
+  }
+
+  const uploadedBy = params.isAdmin && params.userId ? params.userId : "public";
+  const consentAt = params.consent ? new Date().toISOString() : null;
+  const expiresIn = 300;
+
+  return Promise.all(
+    params.files.map(async (file) => {
+      const ext = getExtensionForMimeType(file.mimeType);
+      if (!ext) {
+        throw new AppError(`Unsupported file type: ${file.mimeType}`, 400);
+      }
+
+      const photoId = randomUUID();
+      const stagingKey = buildStagingKey(event.slug, photoId, ext);
+
+      await sql`
+        INSERT INTO photos (
+          id,
+          event_id,
+          original_filename,
+          staging_key,
+          mime_type,
+          file_size,
+          status,
+          uploaded_by,
+          consent_at
+        )
+        VALUES (
+          ${photoId}::uuid,
+          ${event.id}::uuid,
+          ${file.filename},
+          ${stagingKey},
+          ${file.mimeType},
+          ${file.fileSize},
+          'uploading',
+          ${uploadedBy},
+          ${consentAt}
+        )
+      `;
+
+      const uploadUrl = await createPresignedUploadUrl({
+        key: stagingKey,
+        contentType: file.mimeType,
+        contentLength: file.fileSize,
+        expiresInSeconds: expiresIn,
+      });
+
+      return {
+        photoId,
+        filename: file.filename,
+        stagingKey,
+        uploadUrl,
+        expiresIn,
+      };
+    })
+  );
+}
+
+export async function completeUpload(params: {
+  photoId: string;
+  isAdmin: boolean;
+  userId: string | null;
+}): Promise<{ photo: PhotoRow; alreadyCompleted: boolean }> {
+  const sql = getSql();
+
+  const existingRows = (await sql`
+    SELECT p.*, e.slug AS event_slug
+    FROM photos p
+    INNER JOIN events e ON e.id = p.event_id
+    WHERE p.id = ${params.photoId}
+    LIMIT 1
+  `) as Array<PhotoRow & { event_slug: string }>;
+
+  const existing = existingRows[0];
+  if (!existing) {
+    throw new AppError("Upload record not found", 404);
+  }
+
+  if (existing.status === "pending" || existing.status === "approved") {
+    return { photo: existing, alreadyCompleted: true };
+  }
+
+  if (existing.status === "processing") {
+    throw new AppError("Photograph is currently being processed", 409);
+  }
+
+  if (existing.status === "rejected") {
+    throw new AppError("Rejected photograph cannot be reprocessed", 400);
+  }
+
+  if (!existing.staging_key) {
+    throw new AppError("Missing staging object key", 400);
+  }
+
+  // Atomically claim the record for processing to prevent duplicate concurrent work.
+  const claimedRows = (await sql`
+    UPDATE photos
+    SET status = 'processing'
+    WHERE id = ${params.photoId}
+      AND status IN ('uploading', 'failed')
+    RETURNING *
+  `) as PhotoRow[];
+
+  if (!claimedRows[0]) {
+    throw new AppError("Photograph is already being processed", 409);
+  }
+
+  try {
+    const head = await headR2Object(existing.staging_key);
+    const contentLength = head.ContentLength ?? 0;
+
+    if (contentLength <= 0) {
+      throw new AppError("Uploaded object is empty", 400);
+    }
+    if (contentLength > UPLOAD_LIMITS.MAX_FILE_SIZE_BYTES) {
+      throw new AppError("Uploaded file exceeds 20 MB limit", 400);
+    }
+
+    const inputBuffer = await getR2ObjectBuffer(existing.staging_key);
+    const processed = await processUploadedImage(inputBuffer);
+    const keys = buildPhotoVariantKeys(existing.event_slug, existing.id);
+
+    await Promise.all([
+      putR2Object({
+        key: keys.highQuality,
+        body: processed.highQuality,
+        contentType: "image/jpeg",
+      }),
+      putR2Object({
+        key: keys.preview,
+        body: processed.preview,
+        contentType: "image/webp",
+      }),
+      putR2Object({
+        key: keys.thumbnail,
+        body: processed.thumbnail,
+        contentType: "image/webp",
+      }),
+    ]);
+
+    const autoApprove =
+      params.isAdmin &&
+      Boolean(params.userId) &&
+      existing.uploaded_by === params.userId;
+
+    const finalStatus = autoApprove ? "approved" : "pending";
+    const approvedAt = autoApprove ? new Date().toISOString() : null;
+
+    const updatedRows = (await sql`
+      UPDATE photos
+      SET
+        high_quality_key = ${keys.highQuality},
+        preview_key = ${keys.preview},
+        thumbnail_key = ${keys.thumbnail},
+        width = ${processed.width},
+        height = ${processed.height},
+        file_size = ${contentLength},
+        staging_key = NULL,
+        status = ${finalStatus},
+        approved_at = ${approvedAt}
+      WHERE id = ${existing.id}
+      RETURNING *
+    `) as PhotoRow[];
+
+    // Best-effort staging cleanup; variants are already persisted.
+    await deleteR2Object(existing.staging_key).catch((cleanupErr) => {
+      console.warn(
+        `Failed to delete staging key ${existing.staging_key}:`,
+        cleanupErr
+      );
+    });
+
+    return { photo: updatedRows[0], alreadyCompleted: false };
+  } catch (err) {
+    await sql`
+      UPDATE photos
+      SET status = 'failed'
+      WHERE id = ${existing.id}
+    `.catch(() => {});
+
+    if (err instanceof AppError) {
+      throw err;
+    }
+
+    const message =
+      err instanceof Error ? err.message : "Image processing failed";
+    throw new AppError(`Invalid or corrupt image: ${message}`, 422);
+  }
+}
