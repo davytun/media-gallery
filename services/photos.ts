@@ -231,6 +231,14 @@ export async function suspendPhotos(photoIds: string[]): Promise<number> {
     RETURNING id
   `) as Array<{ id: string }>;
 
+  if (rows.length > 0) {
+    await sql`
+      UPDATE events
+      SET cover_photo_id = NULL
+      WHERE cover_photo_id = ANY(${photoIds}::uuid[])
+    `;
+  }
+
   return rows.length;
 }
 

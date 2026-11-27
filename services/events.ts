@@ -323,11 +323,16 @@ export async function updateEvent(
 
   if (input.cover_photo_id) {
     const coverRows = (await sql`
-      SELECT id, event_id, thumbnail_key
+      SELECT id, event_id, thumbnail_key, status
       FROM photos
       WHERE id = ${input.cover_photo_id}
       LIMIT 1
-    `) as Array<{ id: string; event_id: string; thumbnail_key: string | null }>;
+    `) as Array<{
+      id: string;
+      event_id: string;
+      thumbnail_key: string | null;
+      status: string;
+    }>;
 
     const cover = coverRows[0];
     if (!cover) {
@@ -336,6 +341,12 @@ export async function updateEvent(
     if (cover.event_id !== eventId) {
       throw new AppError(
         "Cover photograph must belong to the same event",
+        400
+      );
+    }
+    if (cover.status !== "approved") {
+      throw new AppError(
+        "Suspended or unpublished photographs cannot be used as an event cover",
         400
       );
     }

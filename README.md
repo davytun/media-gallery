@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BNJCC Media Gallery
 
-## Getting Started
+A mobile-first church event photography gallery built with Next.js App Router, TypeScript, Tailwind CSS, and `shadcn/ui`.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Framework:** Next.js 16 (App Router, Turbopack, `proxy.ts`)
+- **Database:** Neon PostgreSQL (`@neondatabase/serverless`)
+- **Authentication:** Clerk (`@clerk/nextjs`) with server-side `ADMIN_USER_IDS` allowlist
+- **Object Storage:** Cloudflare R2 (private bucket via `@aws-sdk/client-s3` & `@aws-sdk/s3-request-presigner`)
+- **Image Processing:** Sharp (`high-quality.jpg`, `preview.webp`, `thumbnail.webp`, EXIF/GPS metadata removal)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Public Website (`/`, `/events`, `/events/[slug]`, `/events/[slug]/upload`):**
+  - Browse published church events and view approved photographs with cursor-based pagination.
+  - Full-screen lightbox with desktop keyboard navigation, mobile touch swipe, high-quality downloads (`/api/photos/[id]/download`), and accessible photo reporting (`/api/photos/[id]/report`).
+  - Direct-to-R2 multi-photo uploads (JPEG, PNG, WebP up to 20 MB; 20 photos/batch) with consent confirmation, progress bars, retry support, and automatic publication after Sharp validation and processing.
+- **Administration Dashboard (`/admin`, `/admin/events`, `/admin/events/new`, `/admin/events/[id]`, `/admin/events/[id]/photos`):**
+  - Protected by Clerk and `ADMIN_USER_IDS` server-side authorization.
+  - Create and edit events, manage publication status (`draft` / `published`), upload toggles, deadlines, and cover photographs.
+  - Filter photographs (`approved`, `suspended`, `failed`), inspect reported photos, and bulk suspend, restore, or permanently delete photographs.
+  - Direct administrator uploads (up to 100 photos/batch).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local Setup
 
-## Learn More
+1. Install dependencies:
+   ```bash
+   pnpm install
+   ```
+2. Copy `.env.example` to `.env` (or `.env.local`) and fill in your Clerk, Neon PostgreSQL, and Cloudflare R2 credentials.
+3. Apply the database schema to Neon PostgreSQL:
+   ```bash
+   pnpm db:migrate
+   ```
+4. Start the development server:
+   ```bash
+   pnpm dev
+   ```
+5. Verify service connections at `http://localhost:3000/api/health`.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `pnpm dev` — Start development server
+- `pnpm build` — Build for production
+- `pnpm start` — Start production server
+- `pnpm lint` — Run ESLint
+- `pnpm db:migrate` — Apply `db/schema.sql` to `DATABASE_URL`
