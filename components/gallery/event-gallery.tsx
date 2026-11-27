@@ -6,6 +6,7 @@ import { Download, Images, Loader2, Upload } from "lucide-react";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { PublicPhotoItem } from "@/services/photos";
+import styles from "@/components/public-ui.module.css";
 
 interface EventGalleryProps {
   slug: string;
@@ -66,8 +67,8 @@ export function EventGallery({
     return (
       <section className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed py-16 text-center">
         <Images className="h-10 w-10 text-muted-foreground/60" />
-        <h2 className="text-lg font-medium">No photographs yet</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">
+        <h3 className="text-2xl font-medium">No photographs yet</h3>
+        <p className="max-w-sm text-base text-muted-foreground">
           {uploadsOpen
             ? "Be the first to share photographs from this event."
             : "Approved photographs from this event will appear here."}
@@ -87,24 +88,26 @@ export function EventGallery({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+      <div className={styles.masonry}>
         {photos.map((photo, index) => (
           <div
             key={photo.id}
-            className="group relative aspect-square overflow-hidden rounded-lg bg-muted"
+            className={styles.photo}
           >
             <button
               type="button"
               onClick={() => setLightboxIndex(index)}
               aria-label={`Preview ${photo.original_filename}`}
-              className="h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={styles.photoPreview}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photo.thumbnail_url}
                 alt={photo.original_filename}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                width={photo.width ?? undefined}
+                height={photo.height ?? undefined}
+                style={{ aspectRatio: photo.width && photo.height ? `${photo.width} / ${photo.height}` : undefined }}
               />
             </button>
 
@@ -112,7 +115,7 @@ export function EventGallery({
               href={`/api/photos/${photo.id}/download`}
               aria-label={`Download ${photo.original_filename}`}
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white opacity-90 transition-opacity hover:bg-black/85 sm:opacity-0 sm:group-hover:opacity-100"
+              className={styles.photoDownload}
             >
               <Download className="h-4 w-4" />
             </a>

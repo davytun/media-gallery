@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Flag, Loader2, X } from "lucide-react";
 import type { PublicPhotoItem } from "@/services/photos";
+import styles from "@/components/public-ui.module.css";
 
 interface PhotoLightboxProps {
   photos: PublicPhotoItem[];
@@ -17,6 +18,7 @@ export function PhotoLightbox({
   onClose,
   onChangeIndex,
 }: PhotoLightboxProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
@@ -30,6 +32,14 @@ export function PhotoLightbox({
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < photos.length - 1;
 
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    dialogRef.current?.querySelector<HTMLButtonElement>('[aria-label="Close preview"]')?.focus();
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, []);
+
   function navigateTo(nextIndex: number) {
     setReportOpen(false);
     setReportReason("");
@@ -42,7 +52,20 @@ export function PhotoLightbox({
     document.body.style.overflow = "hidden";
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (e.key === "Tab") {
+        const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
+        ) ?? []).filter((element) => element.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      } else if (e.key === "Escape") {
         if (reportOpen) {
           setReportOpen(false);
         } else {
@@ -126,10 +149,11 @@ export function PhotoLightbox({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Photograph preview"
-      className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white"
+      className={`${styles.lightbox} fixed inset-0 z-50 flex flex-col text-white`}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -236,7 +260,7 @@ export function PhotoLightbox({
       )}
 
       <div
-        className="relative flex flex-1 items-center justify-center overflow-hidden px-4 pb-6 sm:px-14"
+        className={`${styles.lightboxImage} relative flex flex-1 items-center justify-center overflow-hidden px-4 pb-6 sm:px-14`}
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}

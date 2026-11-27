@@ -14,6 +14,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { AppError } from "@/lib/errors";
 import { getPublishedEventBySlug } from "@/services/events";
 import { getApprovedEventPhotos } from "@/services/photos";
+import { PublicLoading, PublicSite } from "@/components/public-ui";
+import styles from "@/components/public-ui.module.css";
 
 async function EventGalleryContent({
   params,
@@ -36,30 +38,31 @@ async function EventGalleryContent({
     slug,
     limit: 24,
   });
+  const coverUrl = event.cover_url ?? initialGallery.items[0]?.preview_url;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
-      <div className="flex flex-col gap-6 border-b pb-6">
+    <main id="main-content" className={styles.main}>
+      <div className="flex flex-col gap-4">
         <Link
           href="/events"
-          className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+          className={styles.textLink}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Events
+          All galleries
         </Link>
 
-        {event.cover_url && (
-          <div className="aspect-[21/9] max-h-80 w-full overflow-hidden rounded-xl bg-muted">
+        {coverUrl && (
+          <div className={styles.eventCover}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={event.cover_url}
+              src={coverUrl}
               alt={event.name}
               className="h-full w-full object-cover"
             />
           </div>
         )}
 
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className={styles.eventHeading}>
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:text-sm">
               <span className="inline-flex items-center gap-1">
@@ -72,17 +75,17 @@ async function EventGalleryContent({
                 {event.approved_photo_count === 1 ? "photograph" : "photographs"}
               </span>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1>
               {event.name}
             </h1>
             {event.description && (
-              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              <p className="text-base leading-relaxed text-muted-foreground">
                 {event.description}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={styles.eventToolbar}>
             <ShareButton />
             {event.uploads_open ? (
               <Link
@@ -102,12 +105,15 @@ async function EventGalleryContent({
         </div>
       </div>
 
+      <section className={styles.gallerySection} aria-labelledby="photos-heading">
+      <h2 id="photos-heading" className={styles.galleryLabel}>The photographs</h2>
       <EventGallery
         slug={event.slug}
         initialPhotos={initialGallery.items}
         initialNextCursor={initialGallery.nextCursor}
         uploadsOpen={event.uploads_open}
       />
+      </section>
     </main>
   );
 }
@@ -118,26 +124,14 @@ export default function EventGalleryPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <PublicSite>
       <PublicHeader />
       <Suspense
-        fallback={
-          <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-            <div className="h-48 animate-pulse rounded-xl bg-muted" />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="aspect-square animate-pulse rounded-lg bg-muted"
-                />
-              ))}
-            </div>
-          </main>
-        }
+        fallback={<PublicLoading />}
       >
         <EventGalleryContent params={params} />
       </Suspense>
       <PublicFooter />
-    </div>
+    </PublicSite>
   );
 }

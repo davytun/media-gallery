@@ -324,6 +324,15 @@ export function PhotoUploader({
   return (
     <div className="flex flex-col gap-6">
       <div
+        role={isAdminMode ? undefined : "button"}
+        tabIndex={isAdminMode ? undefined : 0}
+        aria-label={isAdminMode ? undefined : "Choose photographs to upload"}
+        onKeyDown={isAdminMode ? undefined : (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);

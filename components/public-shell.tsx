@@ -1,27 +1,28 @@
 import Link from "next/link";
-import { Camera } from "lucide-react";
+import { ArrowUpRight, Camera } from "lucide-react";
+import styles from "./public-ui.module.css";
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className={styles.header}>
+      <div className={`${styles.container} ${styles.headerInner}`}>
         <Link
           href="/"
-          className="flex items-center gap-2 text-sm font-semibold tracking-tight sm:text-base"
+          className={styles.wordmark}
+          aria-label="BNJCC Media Gallery home"
         >
-          <Camera className="h-5 w-5" />
-          <span>BNJCC Media Gallery</span>
+          <Camera className={styles.brandIcon} strokeWidth={1.5} aria-hidden="true" />
+          <span><span className={styles.brandName}>BNJCC</span><span className={styles.brandSubtitle}>Media Gallery</span></span>
         </Link>
-        <nav className="flex items-center gap-5 text-sm text-muted-foreground">
+        <nav className={styles.nav} aria-label="Main navigation">
           <Link
             href="/events"
-            className="transition-colors hover:text-foreground"
           >
-            Events
+            Galleries <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
           <Link
             href="/admin"
-            className="transition-colors hover:text-foreground"
+            className={styles.navAdmin}
           >
             Admin
           </Link>
@@ -33,12 +34,16 @@ export function PublicHeader() {
 
 export function PublicFooter() {
   return (
-    <footer className="mt-auto border-t bg-muted/30">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>© 2026 BNJCC Media Gallery. All rights reserved.</p>
-        <p>
-          Need a photograph removed? Please contact a church administrator.
-        </p>
+    <footer className={styles.footer}>
+      <div className={`${styles.container} ${styles.footerInner}`}>
+        <div>
+          <p className={styles.footerName}>Our church. Our memories.</p>
+          <p className={styles.footerCopy}>Cathedral of Blessed New Jerusalem Church of Christ<br />34, Kuto Road, Kuto, Abeokuta, Ogun State.</p>
+        </div>
+        <div>
+          <p className={styles.footerCopy}>Need a photograph removed? Use Report in the photo preview or contact a church administrator.</p>
+          <p className={styles.footerCopy}>© 2026 BNJCC Media Gallery. All rights reserved.</p>
+        </div>
       </div>
     </footer>
   );
