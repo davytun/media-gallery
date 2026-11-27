@@ -2,10 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Pool } from "@neondatabase/serverless";
 
+if (existsSync(resolve(process.cwd(), ".env"))) {
+  process.loadEnvFile(".env");
+}
 if (existsSync(resolve(process.cwd(), ".env.local"))) {
   process.loadEnvFile(".env.local");
-} else if (existsSync(resolve(process.cwd(), ".env"))) {
-  process.loadEnvFile(".env");
 }
 
 const databaseUrl = process.env.DATABASE_URL;

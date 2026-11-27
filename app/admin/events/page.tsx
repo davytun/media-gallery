@@ -84,11 +84,11 @@ async function AdminEventsContent() {
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span>{event.approved_photos} approved</span>
+                  <span>{event.approved_photos} published</span>
                   <span>•</span>
-                  <span>{event.pending_photos} pending</span>
+                  <span>{event.suspended_photos} suspended</span>
                   <span>•</span>
-                  <span>{event.rejected_photos} rejected</span>
+                  <span>{event.failed_photos} failed</span>
                 </div>
 
                 <div className="mt-auto flex flex-wrap gap-2 pt-2">

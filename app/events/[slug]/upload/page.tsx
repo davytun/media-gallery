@@ -48,8 +48,8 @@ async function UploadPageContent({
           Upload Photographs — {event.name}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Share your photos from this event. All submitted photographs are
-          reviewed by an administrator before appearing in the public gallery.
+          Share your photos from this event. Validated photographs are
+          automatically published to the public gallery.
         </p>
       </div>
 

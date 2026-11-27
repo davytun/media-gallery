@@ -202,7 +202,7 @@ export async function completeUpload(params: {
     throw new AppError("Upload record not found", 404);
   }
 
-  if (existing.status === "pending" || existing.status === "approved") {
+  if (existing.status === "approved") {
     return { photo: existing, alreadyCompleted: true };
   }
 
@@ -210,8 +210,8 @@ export async function completeUpload(params: {
     throw new AppError("Photograph is currently being processed", 409);
   }
 
-  if (existing.status === "rejected") {
-    throw new AppError("Rejected photograph cannot be reprocessed", 400);
+  if (existing.status === "suspended") {
+    throw new AppError("Suspended photograph cannot be reprocessed", 400);
   }
 
   if (!existing.staging_key) {
@@ -275,14 +275,6 @@ export async function completeUpload(params: {
       }),
     ]);
 
-    const autoApprove =
-      params.isAdmin &&
-      Boolean(params.userId) &&
-      existing.uploaded_by === params.userId;
-
-    const finalStatus = autoApprove ? "approved" : "pending";
-    const approvedAt = autoApprove ? new Date().toISOString() : null;
-
     const updatedRows = (await sql`
       UPDATE photos
       SET
@@ -293,8 +285,8 @@ export async function completeUpload(params: {
         height = ${processed.height},
         file_size = ${contentLength},
         staging_key = NULL,
-        status = ${finalStatus},
-        approved_at = ${approvedAt}
+        status = 'approved',
+        approved_at = NOW()
       WHERE id = ${existing.id}
       RETURNING *
     `) as PhotoRow[];

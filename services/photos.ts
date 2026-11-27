@@ -198,17 +198,15 @@ export async function getAdminStats() {
     SELECT
       (SELECT COUNT(*)::int FROM events) AS total_events,
       COUNT(*)::int AS total_photos,
-      COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_photos,
       COUNT(*) FILTER (WHERE status = 'approved')::int AS approved_photos,
-      COUNT(*) FILTER (WHERE status = 'rejected')::int AS rejected_photos,
+      COUNT(*) FILTER (WHERE status = 'suspended')::int AS suspended_photos,
       COUNT(*) FILTER (WHERE status = 'failed')::int AS failed_photos
     FROM photos
   `) as Array<{
     total_events: number;
     total_photos: number;
-    pending_photos: number;
     approved_photos: number;
-    rejected_photos: number;
+    suspended_photos: number;
     failed_photos: number;
   }>;
 
@@ -216,41 +214,70 @@ export async function getAdminStats() {
     rows[0] ?? {
       total_events: 0,
       total_photos: 0,
-      pending_photos: 0,
       approved_photos: 0,
-      rejected_photos: 0,
+      suspended_photos: 0,
       failed_photos: 0,
     }
   );
 }
 
-export async function approvePhotos(photoIds: string[]): Promise<number> {
+export async function suspendPhotos(photoIds: string[]): Promise<number> {
   const sql = getSql();
   const rows = (await sql`
     UPDATE photos
-    SET status = 'approved', approved_at = NOW()
+    SET status = 'suspended', approved_at = NULL
     WHERE id = ANY(${photoIds}::uuid[])
-      AND high_quality_key IS NOT NULL
-      AND preview_key IS NOT NULL
-      AND thumbnail_key IS NOT NULL
-      AND status IN ('pending', 'rejected', 'approved')
+      AND status IN ('approved', 'suspended')
     RETURNING id
   `) as Array<{ id: string }>;
 
   return rows.length;
 }
 
-export async function rejectPhotos(photoIds: string[]): Promise<number> {
+export async function restorePhotos(photoIds: string[]): Promise<number> {
   const sql = getSql();
   const rows = (await sql`
     UPDATE photos
-    SET status = 'rejected', approved_at = NULL
+    SET status = 'approved', approved_at = COALESCE(approved_at, NOW())
     WHERE id = ANY(${photoIds}::uuid[])
-      AND status IN ('pending', 'approved', 'rejected')
+      AND high_quality_key IS NOT NULL
+      AND preview_key IS NOT NULL
+      AND thumbnail_key IS NOT NULL
+      AND status IN ('suspended', 'approved')
     RETURNING id
   `) as Array<{ id: string }>;
 
   return rows.length;
+}
+
+export async function reportPhoto(params: {
+  photoId: string;
+  reason: string;
+}): Promise<{ reportCount: number }> {
+  const sql = getSql();
+  const rows = (await sql`
+    UPDATE photos p
+    SET
+      report_count = p.report_count + 1,
+      last_reported_at = NOW()
+    FROM events e
+    WHERE p.id = ${params.photoId}::uuid
+      AND e.id = p.event_id
+      AND p.status = 'approved'
+      AND e.status = 'published'
+    RETURNING p.report_count
+  `) as Array<{ report_count: number }>;
+
+  const row = rows[0];
+  if (!row) {
+    throw new AppError("Photograph not found", 404);
+  }
+
+  console.info(
+    `Photo reported (${params.photoId}), total reports: ${row.report_count}, reason: ${params.reason}`
+  );
+
+  return { reportCount: row.report_count };
 }
 
 export async function deletePhotos(photoIds: string[]): Promise<number> {

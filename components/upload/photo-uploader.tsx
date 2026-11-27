@@ -387,8 +387,8 @@ export function PhotoUploader({
           </div>
           <p className="text-xs text-muted-foreground sm:text-sm">
             {isAdminMode
-              ? `These photographs for ${eventName} have been processed and automatically approved.`
-              : `Thank you for contributing to ${eventName}. Your photographs are now pending administrator review and will appear in the public gallery once approved.`}
+              ? `These photographs for ${eventName} have been processed and published to the gallery.`
+              : `Thank you for contributing to ${eventName}. Your photographs have been processed and are now live in the public gallery.`}
           </p>
           {!isAdminMode && (
             <div className="pt-1">
@@ -449,7 +449,7 @@ export function PhotoUploader({
                   {item.status === "completed" && (
                     <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Submitted for review
+                      Published to gallery
                     </span>
                   )}
 

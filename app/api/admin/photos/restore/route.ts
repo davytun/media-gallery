@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
 import { AppError, errorResponse } from "@/lib/errors";
 import { bulkPhotoIdsSchema } from "@/lib/validation";
-import { rejectPhotos } from "@/services/photos";
+import { restorePhotos } from "@/services/photos";
 
 export async function POST(request: NextRequest) {
   const authResult = await requireAdminApi();
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const updatedCount = await rejectPhotos(parsed.data.photoIds);
+    const updatedCount = await restorePhotos(parsed.data.photoIds);
     return NextResponse.json({ updatedCount });
   } catch (err) {
     return errorResponse(err);

@@ -3,9 +3,8 @@ export type EventStatus = "draft" | "published";
 export type PhotoStatus =
   | "uploading"
   | "processing"
-  | "pending"
   | "approved"
-  | "rejected"
+  | "suspended"
   | "failed";
 
 export interface EventRow {
@@ -38,6 +37,8 @@ export interface PhotoRow {
   uploaded_by: string | null;
   consent_at: string | null;
   approved_at: string | null;
+  report_count: number;
+  last_reported_at: string | null;
   created_at: string;
   updated_at: string;
 }

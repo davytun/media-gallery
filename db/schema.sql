@@ -30,14 +30,35 @@ CREATE TABLE IF NOT EXISTS photos (
   width INTEGER,
   height INTEGER,
   status TEXT NOT NULL DEFAULT 'uploading' CHECK (
-    status IN ('uploading', 'processing', 'pending', 'approved', 'rejected', 'failed')
+    status IN ('uploading', 'processing', 'approved', 'suspended', 'failed')
   ),
   uploaded_by TEXT,
   consent_at TIMESTAMPTZ,
   approved_at TIMESTAMPTZ,
+  report_count INTEGER NOT NULL DEFAULT 0,
+  last_reported_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Idempotent column & status migrations for existing databases
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS report_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS last_reported_at TIMESTAMPTZ;
+
+UPDATE photos SET status = 'suspended', approved_at = NULL WHERE status = 'rejected';
+UPDATE photos SET status = 'approved', approved_at = COALESCE(approved_at, NOW()) WHERE status = 'pending';
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'photos_status_check'
+  ) THEN
+    ALTER TABLE photos DROP CONSTRAINT photos_status_check;
+  END IF;
+  ALTER TABLE photos
+    ADD CONSTRAINT photos_status_check
+    CHECK (status IN ('uploading', 'processing', 'approved', 'suspended', 'failed'));
+END $$;
 
 DO $$
 BEGIN

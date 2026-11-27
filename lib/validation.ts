@@ -56,9 +56,8 @@ export const eventStatusSchema = z.enum(["draft", "published"]);
 export const photoStatusSchema = z.enum([
   "uploading",
   "processing",
-  "pending",
   "approved",
-  "rejected",
+  "suspended",
   "failed",
 ]);
 
@@ -117,4 +116,12 @@ export const bulkPhotoIdsSchema = z.object({
     .array(uuidSchema)
     .min(1, "At least one photo ID is required")
     .max(100, "Maximum 100 photos per bulk action"),
+});
+
+export const reportPhotoSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Please provide a brief reason for reporting")
+    .max(500, "Report reason must be under 500 characters"),
 });

@@ -215,7 +215,7 @@ Visit website → View available events → Select event → Browse gallery → 
 
 Visit event gallery → Select upload → Choose photographs → Review selected photographs → Confirm consent → Upload → Receive completion message.
 
-Uploaded photographs remain pending until approved by an administrator.
+Successfully validated and processed photographs are automatically published to the event gallery. Administrators can suspend, restore, or delete photographs at any time.
 
 ### 7.3 Closed Event
 
@@ -239,9 +239,9 @@ Display simple statistics:
 
 - Total events.
 - Total photographs.
-- Pending photographs.
-- Approved photographs.
-- Rejected photographs.
+- Approved (published) photographs.
+- Suspended photographs.
+- Failed photographs.
 
 ### 8.3 Event Management
 
@@ -262,18 +262,16 @@ Administrators can:
 
 - View photographs by event.
 - Filter photographs by status.
-- Preview submitted photographs.
+- Preview photographs (including suspended and reported photographs).
 - Select multiple photographs.
-- Approve selected photographs.
-- Reject selected photographs.
-- Delete selected photographs.
+- Suspend selected photographs (hide from public gallery, previews, and downloads).
+- Restore suspended photographs back to the public gallery.
+- Delete selected photographs permanently.
 - Upload photographs directly.
-
-Admin-uploaded photographs may be automatically approved after successful processing.
 
 ### 8.5 Moderation Flow
 
-Admin logs in → Selects event → Opens pending photographs → Reviews photographs → Selects photographs → Approves or rejects → Approved photographs become publicly available.
+Admin logs in → Selects event → Reviews published, suspended, or reported photographs → Suspends, restores, or permanently deletes selected photographs.
 
 ## 9. Photograph Upload Requirements
 
@@ -313,8 +311,7 @@ Large photograph files must not pass through Vercel request bodies.
 7. Browser notifies the backend when each upload finishes.
 8. Backend verifies the uploaded object.
 9. Backend processes the photograph.
-10. Successfully processed photographs become available for moderation.
-11. Approved photographs become visible in the public gallery.
+10. Successfully processed photographs are automatically marked approved and become visible in the public gallery.
 
 Browser validation is for user experience only. The backend must independently validate uploaded objects before processing or publication.
 
@@ -402,11 +399,11 @@ events/
 ### Storage Requirements
 
 - R2 credentials remain server-side.
-- Pending and rejected photographs are not publicly accessible.
+- Suspended and failed photographs are not publicly accessible.
 - Public image requests must only resolve approved photographs.
 - Approved photographs can be served using temporary signed read URLs.
 - Signed read URLs can be regenerated whenever a visitor returns.
-- Administrators can preview pending photographs through authorized requests.
+- Administrators can preview suspended photographs through authorized requests.
 - Temporary staging objects can be cleaned up automatically.
 - Permanent photograph versions must not have automatic expiration rules.
 
@@ -462,9 +459,8 @@ Only two core application tables are required initially.
 
 - Uploading
 - Processing
-- Pending
 - Approved
-- Rejected
+- Suspended
 - Failed
 
 ### Database Rules
@@ -493,6 +489,7 @@ Use Next.js Route Handlers and server-side services.
 | POST | /api/events/[slug]/uploads | Initialize uploads |
 | POST | /api/uploads/[id]/complete | Verify and process upload |
 | GET | /api/photos/[id]/download | Download approved photograph |
+| POST | /api/photos/[id]/report | Report an approved photograph |
 
 ### Administrator Endpoints
 
@@ -503,8 +500,8 @@ Use Next.js Route Handlers and server-side services.
 | POST | /api/admin/events | Create event |
 | PATCH | /api/admin/events/[id] | Update event |
 | GET | /api/admin/events/[id]/photos | Manage photographs |
-| POST | /api/admin/photos/approve | Bulk approval |
-| POST | /api/admin/photos/reject | Bulk rejection |
+| POST | /api/admin/photos/suspend | Bulk suspension |
+| POST | /api/admin/photos/restore | Bulk restoration |
 | DELETE | /api/admin/photos | Bulk deletion |
 
 The backend is responsible for:

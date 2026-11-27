@@ -15,9 +15,9 @@ async function AdminOverviewContent() {
   const statCards = [
     { label: "Total Events", value: stats.total_events },
     { label: "Total Photos", value: stats.total_photos },
-    { label: "Pending Review", value: stats.pending_photos },
-    { label: "Approved", value: stats.approved_photos },
-    { label: "Rejected", value: stats.rejected_photos },
+    { label: "Published", value: stats.approved_photos },
+    { label: "Suspended", value: stats.suspended_photos },
+    { label: "Failed", value: stats.failed_photos },
   ];
 
   return (
@@ -97,9 +97,9 @@ async function AdminOverviewContent() {
                     >
                       {event.status}
                     </span>
-                    {event.pending_photos > 0 && (
+                    {event.suspended_photos > 0 && (
                       <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                        {event.pending_photos} pending
+                        {event.suspended_photos} suspended
                       </span>
                     )}
                   </div>
@@ -109,7 +109,7 @@ async function AdminOverviewContent() {
                       {formatEventDate(event.event_date)}
                     </span>
                     <span>•</span>
-                    <span>{event.approved_photos} approved</span>
+                    <span>{event.approved_photos} published</span>
                     <span>•</span>
                     <span>
                       Uploads {event.uploads_enabled ? "open" : "closed"}

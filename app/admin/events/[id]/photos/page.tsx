@@ -53,8 +53,8 @@ async function AdminEventPhotosContent({
             Photographs — {event.name}
           </h1>
           <p className="text-xs text-muted-foreground">
-            Review pending submissions, approve or reject in bulk, set the event
-            cover, or upload directly.
+            Manage published photographs, suspend or restore items, set the
+            event cover, or upload directly.
           </p>
         </div>
 

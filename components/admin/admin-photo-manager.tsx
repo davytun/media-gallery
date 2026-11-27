@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check,
+  EyeOff,
   Image as ImageIcon,
   Loader2,
+  RotateCcw,
   Trash2,
   Upload,
   X,
@@ -19,9 +20,8 @@ type FilterValue = "all" | PhotoStatus;
 
 const STATUS_FILTERS: Array<{ value: FilterValue; label: string }> = [
   { value: "all", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
+  { value: "approved", label: "Published" },
+  { value: "suspended", label: "Suspended" },
   { value: "failed", label: "Failed" },
 ];
 
@@ -118,7 +118,7 @@ export function AdminPhotoManager({
     setSelectedIds(new Set());
   }
 
-  async function handleBulkAction(action: "approve" | "reject" | "delete") {
+  async function handleBulkAction(action: "suspend" | "restore" | "delete") {
     const photoIds = Array.from(selectedIds);
     if (photoIds.length === 0 || actionBusy) return;
 
@@ -158,7 +158,7 @@ export function AdminPhotoManager({
         text:
           action === "delete"
             ? `Deleted ${count} photograph(s).`
-            : `${action === "approve" ? "Approved" : "Rejected"} ${count} photograph(s).`,
+            : `${action === "suspend" ? "Suspended" : "Restored"} ${count} photograph(s).`,
       });
       await fetchPhotos(statusFilter, null);
       router.refresh();
@@ -315,20 +315,20 @@ export function AdminPhotoManager({
             size="sm"
             variant="outline"
             disabled={selectedIds.size === 0 || actionBusy}
-            onClick={() => void handleBulkAction("approve")}
+            onClick={() => void handleBulkAction("suspend")}
           >
-            <Check className="mr-1 h-4 w-4" />
-            Approve
+            <EyeOff className="mr-1 h-4 w-4" />
+            Suspend
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={selectedIds.size === 0 || actionBusy}
-            onClick={() => void handleBulkAction("reject")}
+            onClick={() => void handleBulkAction("restore")}
           >
-            <X className="mr-1 h-4 w-4" />
-            Reject
+            <RotateCcw className="mr-1 h-4 w-4" />
+            Restore
           </Button>
           {singleSelectedPhoto && singleSelectedPhoto.thumbnail_key && (
             <Button
@@ -414,6 +414,12 @@ export function AdminPhotoManager({
                       Cover
                     </span>
                   )}
+
+                  {photo.report_count > 0 && (
+                    <span className="absolute bottom-2 left-2 rounded bg-destructive/90 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      Reported ({photo.report_count})
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-1 px-2 py-1.5 text-[11px]">
@@ -424,14 +430,14 @@ export function AdminPhotoManager({
                     className={`shrink-0 rounded px-1.5 py-0.5 font-medium ${
                       photo.status === "approved"
                         ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : photo.status === "pending"
+                        : photo.status === "suspended"
                         ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                        : photo.status === "rejected" || photo.status === "failed"
+                        : photo.status === "failed"
                         ? "bg-destructive/10 text-destructive"
                         : "bg-muted text-muted-foreground"
                     }`}
                   >
-                    {photo.status}
+                    {photo.status === "approved" ? "published" : photo.status}
                   </span>
                 </div>
               </div>

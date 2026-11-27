@@ -47,8 +47,8 @@ async function EditEventContent({
             {event.name}
           </h1>
           <p className="text-xs text-muted-foreground">
-            {event.total_photos} total • {event.pending_photos} pending •{" "}
-            {event.approved_photos} approved • {event.rejected_photos} rejected
+            {event.total_photos} total • {event.approved_photos} published •{" "}
+            {event.suspended_photos} suspended • {event.failed_photos} failed
           </p>
         </div>
 

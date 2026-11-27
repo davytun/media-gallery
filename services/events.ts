@@ -26,9 +26,8 @@ export interface PublicEventSummary extends EventRow {
 
 export interface AdminEventSummary extends EventRow {
   total_photos: number;
-  pending_photos: number;
   approved_photos: number;
-  rejected_photos: number;
+  suspended_photos: number;
   failed_photos: number;
   cover_url: string | null;
 }
@@ -142,9 +141,8 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
     SELECT
       e.*,
       COALESCE(COUNT(p.id), 0)::int AS total_photos,
-      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'pending'), 0)::int AS pending_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'approved'), 0)::int AS approved_photos,
-      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'rejected'), 0)::int AS rejected_photos,
+      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'suspended'), 0)::int AS suspended_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'failed'), 0)::int AS failed_photos,
       cp.thumbnail_key AS cover_thumbnail_key
     FROM events e
@@ -155,9 +153,8 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
   `) as Array<
     EventRow & {
       total_photos: number;
-      pending_photos: number;
       approved_photos: number;
-      rejected_photos: number;
+      suspended_photos: number;
       failed_photos: number;
       cover_thumbnail_key: string | null;
     }
@@ -177,9 +174,8 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
       created_at: row.created_at,
       updated_at: row.updated_at,
       total_photos: row.total_photos,
-      pending_photos: row.pending_photos,
       approved_photos: row.approved_photos,
-      rejected_photos: row.rejected_photos,
+      suspended_photos: row.suspended_photos,
       failed_photos: row.failed_photos,
       cover_url: row.cover_thumbnail_key
         ? await createPresignedReadUrl({ key: row.cover_thumbnail_key })
@@ -196,9 +192,8 @@ export async function getAdminEventById(
     SELECT
       e.*,
       COALESCE(COUNT(p.id), 0)::int AS total_photos,
-      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'pending'), 0)::int AS pending_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'approved'), 0)::int AS approved_photos,
-      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'rejected'), 0)::int AS rejected_photos,
+      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'suspended'), 0)::int AS suspended_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'failed'), 0)::int AS failed_photos,
       cp.thumbnail_key AS cover_thumbnail_key
     FROM events e
@@ -210,9 +205,8 @@ export async function getAdminEventById(
   `) as Array<
     EventRow & {
       total_photos: number;
-      pending_photos: number;
       approved_photos: number;
-      rejected_photos: number;
+      suspended_photos: number;
       failed_photos: number;
       cover_thumbnail_key: string | null;
     }
@@ -236,9 +230,8 @@ export async function getAdminEventById(
     created_at: row.created_at,
     updated_at: row.updated_at,
     total_photos: row.total_photos,
-    pending_photos: row.pending_photos,
     approved_photos: row.approved_photos,
-    rejected_photos: row.rejected_photos,
+    suspended_photos: row.suspended_photos,
     failed_photos: row.failed_photos,
     cover_url: row.cover_thumbnail_key
       ? await createPresignedReadUrl({ key: row.cover_thumbnail_key })
