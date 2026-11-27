@@ -188,6 +188,64 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
   );
 }
 
+export async function getAdminEventById(
+  eventId: string
+): Promise<AdminEventSummary> {
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT
+      e.*,
+      COALESCE(COUNT(p.id), 0)::int AS total_photos,
+      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'pending'), 0)::int AS pending_photos,
+      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'approved'), 0)::int AS approved_photos,
+      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'rejected'), 0)::int AS rejected_photos,
+      COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'failed'), 0)::int AS failed_photos,
+      cp.thumbnail_key AS cover_thumbnail_key
+    FROM events e
+    LEFT JOIN photos p ON p.event_id = e.id
+    LEFT JOIN photos cp ON cp.id = e.cover_photo_id
+    WHERE e.id = ${eventId}
+    GROUP BY e.id, cp.thumbnail_key
+    LIMIT 1
+  `) as Array<
+    EventRow & {
+      total_photos: number;
+      pending_photos: number;
+      approved_photos: number;
+      rejected_photos: number;
+      failed_photos: number;
+      cover_thumbnail_key: string | null;
+    }
+  >;
+
+  const row = rows[0];
+  if (!row) {
+    throw new AppError("Event not found", 404);
+  }
+
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    event_date: row.event_date,
+    cover_photo_id: row.cover_photo_id,
+    status: row.status,
+    uploads_enabled: row.uploads_enabled,
+    upload_deadline: row.upload_deadline,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    total_photos: row.total_photos,
+    pending_photos: row.pending_photos,
+    approved_photos: row.approved_photos,
+    rejected_photos: row.rejected_photos,
+    failed_photos: row.failed_photos,
+    cover_url: row.cover_thumbnail_key
+      ? await createPresignedReadUrl({ key: row.cover_thumbnail_key })
+      : null,
+  };
+}
+
 export async function createEvent(input: {
   name: string;
   slug?: string;

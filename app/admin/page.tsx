@@ -1,45 +1,142 @@
 import { Suspense } from "react";
-import { UserButton } from "@clerk/nextjs";
-import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Calendar, Images, Plus } from "lucide-react";
+import { AdminAuthGate } from "@/components/admin/admin-shell";
+import { formatEventDate } from "@/components/public-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { listAllEvents } from "@/services/events";
+import { getAdminStats } from "@/services/photos";
 
-async function AdminContent() {
-  const { userId, isAdmin } = await getAdminSession();
+async function AdminOverviewContent() {
+  await connection();
+  const [stats, events] = await Promise.all([getAdminStats(), listAllEvents()]);
 
-  if (!userId) {
-    redirect("/sign-in");
-  }
-
-  if (!isAdmin) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-2xl font-semibold">Access Denied</h1>
-        <p className="max-w-md text-sm text-muted-foreground">
-          Your account (<code className="font-mono">{userId}</code>) is not
-          authorized to access the administration dashboard. Add your Clerk
-          user ID to <code className="font-mono">ADMIN_USER_IDS</code>.
-        </p>
-        <UserButton />
-      </main>
-    );
-  }
+  const statCards = [
+    { label: "Total Events", value: stats.total_events },
+    { label: "Total Photos", value: stats.total_photos },
+    { label: "Pending Review", value: stats.pending_photos },
+    { label: "Approved", value: stats.approved_photos },
+    { label: "Rejected", value: stats.rejected_photos },
+  ];
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 p-6">
-      <header className="flex items-center justify-between border-b pb-4">
+    <AdminAuthGate>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-semibold">BNJCC Admin Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Dashboard Overview
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Authorized administrator: <code className="font-mono">{userId}</code>
+            Manage church events, review submissions, and configure uploads.
           </p>
         </div>
-        <UserButton />
-      </header>
-      <section className="rounded-lg border p-6 text-sm text-muted-foreground">
-        Phase 1 setup complete. Event and photograph management will be added in
-        subsequent phases.
+        <Link href="/admin/events/new" className={buttonVariants()}>
+          <Plus className="mr-1.5 h-4 w-4" />
+          New Event
+        </Link>
+      </div>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {statCards.map((card) => (
+          <div
+            key={card.label}
+            className="flex flex-col gap-1 rounded-xl border bg-card p-4"
+          >
+            <span className="text-xs text-muted-foreground">{card.label}</span>
+            <span className="text-2xl font-semibold tracking-tight">
+              {card.value}
+            </span>
+          </div>
+        ))}
       </section>
-    </main>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold tracking-tight">Events</h2>
+          <Link
+            href="/admin/events"
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            View all
+          </Link>
+        </div>
+
+        {events.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card py-12 text-center">
+            <Images className="h-9 w-9 text-muted-foreground/60" />
+            <p className="text-sm font-medium">No events created yet</p>
+            <Link
+              href="/admin/events/new"
+              className={buttonVariants({ size: "sm" })}
+            >
+              Create your first event
+            </Link>
+          </div>
+        ) : (
+          <div className="divide-y rounded-xl border bg-card">
+            {events.slice(0, 8).map((event) => (
+              <div
+                key={event.id}
+                className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/admin/events/${event.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {event.name}
+                    </Link>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        event.status === "published"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {event.status}
+                    </span>
+                    {event.pending_photos > 0 && (
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                        {event.pending_photos} pending
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" />
+                      {formatEventDate(event.event_date)}
+                    </span>
+                    <span>•</span>
+                    <span>{event.approved_photos} approved</span>
+                    <span>•</span>
+                    <span>
+                      Uploads {event.uploads_enabled ? "open" : "closed"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href={`/admin/events/${event.id}/photos`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    Photos ({event.total_photos})
+                  </Link>
+                  <Link
+                    href={`/admin/events/${event.id}`}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}
+                  >
+                    Edit
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </AdminAuthGate>
   );
 }
 
@@ -47,12 +144,12 @@ export default function AdminPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen items-center justify-center p-6 text-sm text-muted-foreground">
-          Loading admin dashboard...
+        <main className="mx-auto max-w-6xl p-6">
+          <div className="h-48 animate-pulse rounded-xl bg-muted" />
         </main>
       }
     >
-      <AdminContent />
+      <AdminOverviewContent />
     </Suspense>
   );
 }

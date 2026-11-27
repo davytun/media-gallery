@@ -15,7 +15,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const MAX_BATCH_SIZE = 20;
 const CONCURRENCY = 3;
 
 type ItemStatus = "ready" | "uploading" | "processing" | "completed" | "failed";
@@ -79,14 +78,20 @@ function uploadWithProgress(
 export function PhotoUploader({
   slug,
   eventName,
+  mode = "public",
+  onBatchComplete,
 }: {
   slug: string;
   eventName: string;
+  mode?: "public" | "admin";
+  onBatchComplete?: () => void;
 }) {
+  const isAdminMode = mode === "admin";
+  const maxBatchSize = isAdminMode ? 100 : 20;
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemsRef = useRef<UploadItem[]>([]);
   const [items, setItems] = useState<UploadItem[]>([]);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(isAdminMode);
   const [dragging, setDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [batchError, setBatchError] = useState<string | null>(null);
@@ -117,11 +122,11 @@ export function PhotoUploader({
     const currentActiveCount = items.filter(
       (i) => i.status !== "completed"
     ).length;
-    const availableSlots = MAX_BATCH_SIZE - currentActiveCount;
+    const availableSlots = maxBatchSize - currentActiveCount;
 
     if (availableSlots <= 0) {
       setBatchError(
-        `You can queue up to ${MAX_BATCH_SIZE} photographs per batch.`
+        `You can queue up to ${maxBatchSize} photographs per batch.`
       );
       return;
     }
@@ -151,7 +156,7 @@ export function PhotoUploader({
 
     if (incoming.length > availableSlots) {
       rejectedMessages.push(
-        `Only ${availableSlots} more photograph(s) could be added (max ${MAX_BATCH_SIZE} per batch).`
+        `Only ${availableSlots} more photograph(s) could be added (max ${maxBatchSize} per batch).`
       );
     }
 
@@ -270,6 +275,7 @@ export function PhotoUploader({
 
     await Promise.all(workers);
     setIsUploading(false);
+    onBatchComplete?.();
   }
 
   function handleStartUpload() {
@@ -337,7 +343,7 @@ export function PhotoUploader({
             Drag and drop photographs here, or click to select
           </p>
           <p className="text-xs text-muted-foreground">
-            JPEG, PNG, or WebP • Up to 20 MB per photo • Up to {MAX_BATCH_SIZE}{" "}
+            JPEG, PNG, or WebP • Up to 20 MB per photo • Up to {maxBatchSize}{" "}
             photos per batch
           </p>
         </div>
@@ -361,18 +367,20 @@ export function PhotoUploader({
             </span>
           </div>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            Thank you for contributing to {eventName}. Your photographs are now
-            pending administrator review and will appear in the public gallery
-            once approved.
+            {isAdminMode
+              ? `These photographs for ${eventName} have been processed and automatically approved.`
+              : `Thank you for contributing to ${eventName}. Your photographs are now pending administrator review and will appear in the public gallery once approved.`}
           </p>
-          <div className="pt-1">
-            <Link
-              href={`/events/${slug}`}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              Return to Gallery
-            </Link>
-          </div>
+          {!isAdminMode && (
+            <div className="pt-1">
+              <Link
+                href={`/events/${slug}`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Return to Gallery
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -449,21 +457,23 @@ export function PhotoUploader({
           </div>
 
           <div className="flex flex-col gap-4 rounded-xl border bg-muted/20 p-4 sm:p-5">
-            <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed sm:text-sm">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                disabled={isUploading}
-                className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
-              />
-              <span>
-                I confirm that I have permission to share these photographs, and
-                I understand that approved photographs will become{" "}
-                <strong>publicly visible and downloadable</strong> in the BNJCC
-                Media Gallery.
-              </span>
-            </label>
+            {!isAdminMode && (
+              <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed sm:text-sm">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  disabled={isUploading}
+                  className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                />
+                <span>
+                  I confirm that I have permission to share these photographs, and
+                  I understand that approved photographs will become{" "}
+                  <strong>publicly visible and downloadable</strong> in the BNJCC
+                  Media Gallery.
+                </span>
+              </label>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs text-muted-foreground">
