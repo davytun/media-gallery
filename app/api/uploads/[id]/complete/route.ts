@@ -5,7 +5,7 @@ import { uuidSchema } from "@/lib/validation";
 import { completeUpload } from "@/services/uploads";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -15,9 +15,16 @@ export async function POST(
       throw new AppError("Invalid photograph ID", 400);
     }
 
+    const body = (await request.json().catch(() => null)) as {
+      uploadToken?: unknown;
+    } | null;
+    const uploadToken =
+      typeof body?.uploadToken === "string" ? body.uploadToken : undefined;
+
     const { userId, isAdmin } = await getAdminSession();
     const result = await completeUpload({
       photoId: parsedId.data,
+      uploadToken,
       isAdmin,
       userId,
     });

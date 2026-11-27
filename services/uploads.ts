@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { getSql } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { processUploadedImage } from "@/lib/image-processing";
@@ -15,11 +15,39 @@ import { getExtensionForMimeType, UPLOAD_LIMITS } from "@/lib/validation";
 import { isEventUploadsOpen } from "@/services/events";
 import type { EventRow, PhotoRow } from "@/types/database";
 
+function getUploadTokenSecret(): string {
+  return (
+    process.env.CLERK_SECRET_KEY ||
+    process.env.DATABASE_URL ||
+    "bnjcc-upload-fallback"
+  );
+}
+
+function signUploadToken(photoId: string, stagingKey: string): string {
+  return createHmac("sha256", getUploadTokenSecret())
+    .update(`${photoId}:${stagingKey}`)
+    .digest("hex");
+}
+
+function verifyUploadToken(
+  photoId: string,
+  stagingKey: string,
+  token: string | undefined
+): boolean {
+  if (!token) return false;
+  const expected = signUploadToken(photoId, stagingKey);
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const actualBuf = Buffer.from(token, "utf8");
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return timingSafeEqual(expectedBuf, actualBuf);
+}
+
 export interface InitializedUploadItem {
   photoId: string;
   filename: string;
   stagingKey: string;
   uploadUrl: string;
+  uploadToken: string;
   expiresIn: number;
 }
 
@@ -54,6 +82,38 @@ export async function initializeUploads(params: {
       throw new AppError(
         `Public uploads are limited to ${UPLOAD_LIMITS.PUBLIC_BATCH_SIZE} photographs per batch`,
         400
+      );
+    }
+
+    const [quotaRow] = (await sql`
+      SELECT COUNT(*)::int AS count
+      FROM photos
+      WHERE event_id = ${event.id}
+        AND status NOT IN ('rejected', 'failed')
+    `) as Array<{ count: number }>;
+
+    if ((quotaRow?.count ?? 0) + params.files.length > UPLOAD_LIMITS.EVENT_MAX_PHOTOS) {
+      throw new AppError(
+        "This event has reached its photograph upload quota",
+        429
+      );
+    }
+
+    const [rateRow] = (await sql`
+      SELECT COUNT(*)::int AS count
+      FROM photos
+      WHERE event_id = ${event.id}
+        AND uploaded_by = 'public'
+        AND created_at > NOW() - INTERVAL '10 minutes'
+    `) as Array<{ count: number }>;
+
+    if (
+      (rateRow?.count ?? 0) + params.files.length >
+      UPLOAD_LIMITS.PUBLIC_RATE_LIMIT_PER_10M
+    ) {
+      throw new AppError(
+        "Too many uploads recently. Please wait a few minutes and try again.",
+        429
       );
     }
   } else if (params.files.length > UPLOAD_LIMITS.ADMIN_BATCH_SIZE) {
@@ -114,6 +174,7 @@ export async function initializeUploads(params: {
         filename: file.filename,
         stagingKey,
         uploadUrl,
+        uploadToken: signUploadToken(photoId, stagingKey),
         expiresIn,
       };
     })
@@ -122,6 +183,7 @@ export async function initializeUploads(params: {
 
 export async function completeUpload(params: {
   photoId: string;
+  uploadToken?: string;
   isAdmin: boolean;
   userId: string | null;
 }): Promise<{ photo: PhotoRow; alreadyCompleted: boolean }> {
@@ -154,6 +216,17 @@ export async function completeUpload(params: {
 
   if (!existing.staging_key) {
     throw new AppError("Missing staging object key", 400);
+  }
+
+  // Bind upload completion to the authorized upload session.
+  if (existing.uploaded_by && existing.uploaded_by !== "public") {
+    if (!params.isAdmin || params.userId !== existing.uploaded_by) {
+      throw new AppError("Forbidden: upload belongs to another session", 403);
+    }
+  } else if (
+    !verifyUploadToken(existing.id, existing.staging_key, params.uploadToken)
+  ) {
+    throw new AppError("Invalid or missing upload token", 403);
   }
 
   // Atomically claim the record for processing to prevent duplicate concurrent work.

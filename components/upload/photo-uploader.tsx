@@ -27,6 +27,7 @@ interface UploadItem {
   progress: number;
   photoId?: string;
   uploadUrl?: string;
+  uploadToken?: string;
   uploadedToR2?: boolean;
   error?: string;
 }
@@ -191,9 +192,10 @@ export function PhotoUploader({
     try {
       let photoId = item.photoId;
       let uploadUrl = item.uploadUrl;
+      let uploadToken = item.uploadToken;
       let uploadedToR2 = item.uploadedToR2 ?? false;
 
-      if (!photoId || !uploadUrl) {
+      if (!photoId || !uploadUrl || !uploadToken) {
         updateItem(item.localId, {
           status: "uploading",
           progress: 0,
@@ -223,11 +225,16 @@ export function PhotoUploader({
         }
 
         const initData = (await initRes.json()) as {
-          uploads: Array<{ photoId: string; uploadUrl: string }>;
+          uploads: Array<{
+            photoId: string;
+            uploadUrl: string;
+            uploadToken: string;
+          }>;
         };
         photoId = initData.uploads[0].photoId;
         uploadUrl = initData.uploads[0].uploadUrl;
-        updateItem(item.localId, { photoId, uploadUrl });
+        uploadToken = initData.uploads[0].uploadToken;
+        updateItem(item.localId, { photoId, uploadUrl, uploadToken });
       }
 
       if (!uploadedToR2) {
@@ -243,6 +250,8 @@ export function PhotoUploader({
 
       const completeRes = await fetch(`/api/uploads/${photoId}/complete`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uploadToken }),
       });
 
       if (!completeRes.ok) {
