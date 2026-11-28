@@ -1,20 +1,14 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, Calendar, Lock, Upload } from "lucide-react";
+import { Calendar, Lock, Upload } from "lucide-react";
 import { EventGallery } from "@/components/gallery/event-gallery";
 import { ShareButton } from "@/components/gallery/share-button";
-import {
-  formatEventDate,
-  PublicFooter,
-  PublicHeader,
-} from "@/components/public-shell";
+import { formatEventDate } from "@/components/public-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { AppError } from "@/lib/errors";
 import { getPublishedEventBySlug } from "@/services/events";
 import { getApprovedEventPhotos } from "@/services/photos";
-import { PublicLoading, PublicSite } from "@/components/public-ui";
 import styles from "@/components/public-ui.module.css";
 
 async function EventGalleryContent({
@@ -43,14 +37,6 @@ async function EventGalleryContent({
   return (
     <main id="main-content" className={styles.main}>
       <div className="flex flex-col gap-4">
-        <Link
-          href="/events"
-          className={styles.textLink}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          All galleries
-        </Link>
-
         {coverUrl && (
           <div className={styles.eventCover}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,13 +92,13 @@ async function EventGalleryContent({
       </div>
 
       <section className={styles.gallerySection} aria-labelledby="photos-heading">
-      <h2 id="photos-heading" className={styles.galleryLabel}>The photographs</h2>
-      <EventGallery
-        slug={event.slug}
-        initialPhotos={initialGallery.items}
-        initialNextCursor={initialGallery.nextCursor}
-        uploadsOpen={event.uploads_open}
-      />
+        <h2 id="photos-heading" className={styles.galleryLabel}>The photographs</h2>
+        <EventGallery
+          slug={event.slug}
+          initialPhotos={initialGallery.items}
+          initialNextCursor={initialGallery.nextCursor}
+          uploadsOpen={event.uploads_open}
+        />
       </section>
     </main>
   );
@@ -123,15 +109,5 @@ export default function EventGalleryPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  return (
-    <PublicSite>
-      <PublicHeader />
-      <Suspense
-        fallback={<PublicLoading />}
-      >
-        <EventGalleryContent params={params} />
-      </Suspense>
-      <PublicFooter />
-    </PublicSite>
-  );
+  return <EventGalleryContent params={params} />;
 }

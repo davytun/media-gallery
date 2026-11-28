@@ -1,7 +1,6 @@
-﻿import { Suspense } from "react";
+import { Suspense } from "react";
 import { connection } from "next/server";
-import { PublicFooter, PublicHeader } from "@/components/public-shell";
-import { PublicEmptyState, PublicLoading, PublicSite } from "@/components/public-ui";
+import { PublicEmptyState, PublicLoading } from "@/components/public-ui";
 import { EventAlbum } from "@/components/event-album";
 import { listPublishedEvents } from "@/services/events";
 import styles from "@/components/public-ui.module.css";
@@ -31,10 +30,6 @@ async function EventsListContent() {
 
 export default function EventsPage() {
   return (
-    <PublicSite>
-      <PublicHeader />
-      <Suspense fallback={<PublicLoading />}><EventsListContent /></Suspense>
-      <PublicFooter />
-    </PublicSite>
+    <Suspense fallback={<PublicLoading />}><EventsListContent /></Suspense>
   );
 }

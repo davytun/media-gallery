@@ -1,16 +1,18 @@
 # BNJCC Media Gallery
 ## Product Requirements Document (PRD)
 
-**Version:** 1.0  
-**Target launch:** Sunday, November 29, 2026  
-**Platform:** Responsive web application  
-**Architecture:** Full-stack Next.js
+- **Version:** 1.1
+- **Target launch:** Sunday, November 29, 2026
+- **Platform:** Responsive web application
+- **Architecture:** Full-stack Next.js
 
 ---
 
 ## 1. Project Overview
 
-BNJCC Media Gallery is a simple online photo gallery for church events.
+BNJCC Media Gallery is a collection of standalone, event-based photography experiences, not a conventional church website.
+
+Each published event has an independent, shareable URL such as `/events/harvest-2026` or `/events/new-year-2027`. That event URL is the primary visitor entry point. The homepage and general event directory remain available as optional discovery surfaces, but visitors do not need to pass through either one to browse, upload, download or share an event.
 
 The platform allows church members, photographers and visitors to upload, view and download photographs taken during church events.
 
@@ -20,7 +22,8 @@ Photographs from previous events must remain accessible even after the event has
 
 ## 2. Project Objectives
 
-- Provide a central location for church event photographs.
+- Provide independent, shareable URLs for church event photographs.
+- Keep the general event directory secondary to the direct event experience.
 - Make uploading multiple photographs easy.
 - Allow visitors to view and download photographs without registration.
 - Allow administrators to manage events and photographs.
@@ -58,7 +61,8 @@ Public visitors do not need to create accounts.
 
 They can:
 
-- Browse available events.
+- Open a shared event gallery link directly without first visiting the homepage or directory.
+- Optionally browse available events through the secondary discovery pages.
 - View event photographs.
 - Preview individual photographs.
 - Download photographs.
@@ -86,7 +90,7 @@ Public registration is not required. Administrator access must be explicitly aut
 
 ## 5. Event Management
 
-Each church event has its own gallery.
+Each church event has its own independent public gallery experience and shareable URL. Event-specific presentation must not require changes to the database, backend or deployment.
 
 Examples:
 
@@ -128,7 +132,9 @@ Closing uploads must never automatically hide or delete existing photographs.
 
 ## 6. Public Website
 
-### 6.1 Homepage
+### 6.1 Homepage and Event Directory — Secondary Discovery
+
+The homepage and `/events` directory are optional discovery surfaces. They are not part of the primary visitor journey and must not be required to access an event gallery or its upload page. Existing routes and discovery content remain available.
 
 The homepage should contain:
 
@@ -148,6 +154,8 @@ Each event has a dedicated gallery page.
 Example:
 
 `/events/harvest-2026`
+
+The gallery is a standalone event experience. It must not render the shared public header, main navigation, footer or Admin link. Navigation and actions are limited to the current event, such as sharing, uploading and returning from upload to the gallery. The event gallery and upload page share one dedicated event layout.
 
 The page contains:
 
@@ -205,11 +213,15 @@ The upload page contains:
 
 Visitors must be informed that approved photographs will become publicly accessible.
 
+The upload page stays inside the same standalone event layout as the gallery. It provides an event-scoped return link and does not introduce general site navigation or administrative links.
+
 ## 7. Public User Flows
 
 ### 7.1 Browse Photographs
 
-Visit website → View available events → Select event → Browse gallery → Select photograph → Preview photograph → Download if required.
+Open a shared event link → Browse gallery → Select photograph → Preview photograph → Download if required.
+
+Visitors arriving directly at `/events/[slug]` never need to visit the homepage or `/events` directory. Directory browsing remains an optional alternative flow: Visit website or `/events` → Select event → Browse gallery.
 
 ### 7.2 Upload Photographs
 
@@ -525,7 +537,8 @@ The website should be clean, modern, minimal and photograph-focused.
 ### Public Design
 
 - Mobile-first layout.
-- Simple navigation.
+- Event-scoped controls on standalone gallery and upload pages.
+- General navigation only on the secondary homepage and event directory.
 - Large event cover photographs.
 - Responsive photograph grids.
 - Minimal decorative elements.
@@ -533,6 +546,17 @@ The website should be clean, modern, minimal and photograph-focused.
 - Skeleton loading states.
 - Empty gallery states.
 - Error and retry states.
+
+### Frontend Architecture and Layout Boundaries
+
+- `app/(discovery)` owns the optional homepage and `/events` directory. Its layout composes `PublicSite`, `PublicHeader` and `PublicFooter`.
+- `app/(event)/events/[slug]` owns the primary gallery and upload experience. Its dynamic layout composes `EventExperience` and is shared by both pages without rendering discovery or administrative chrome.
+- `components/event-experience` provides the reusable event shell and a slug-based theme registry. Unknown events use the existing public visual tokens; approved event-specific themes can later override CSS variables without database or backend changes.
+- `PublicSurface` scopes public fonts and design tokens only. Sharing this visual foundation does not share headers, navigation, footers or admin UI.
+- The root layout remains limited to global providers, document structure and root fonts. The administration dashboard keeps its own `AdminAuthGate` shell and does not consume either public layout.
+- Gallery, lightbox, upload, download, reporting, pagination and moderation behavior remain unchanged.
+
+The layout restructuring does not introduce a visual redesign, event data fields, database migrations, API changes, infrastructure changes or deployment changes.
 
 ### Administrator Design
 
@@ -558,12 +582,21 @@ The website should be clean, modern, minimal and photograph-focused.
 
 ### Public Routes
 
+Primary standalone event experience:
+
 ```text
-/
-/events
 /events/[slug]
 /events/[slug]/upload
 ```
+
+Secondary discovery surfaces:
+
+```text
+/
+/events
+```
+
+Route group folders `(event)` and `(discovery)` organize layouts and do not appear in URLs. Moving pages into these groups must not change any public route.
 
 ### Administrator Routes
 
@@ -579,28 +612,38 @@ The website should be clean, modern, minimal and photograph-focused.
 ## 16. Project Structure
 
 ```text
-src/
-  app/
-    (public)/
-    admin/
-    api/
-    sign-in/
-  components/
-    ui/
-    gallery/
-    upload/
-    admin/
-  lib/
-    auth.ts
-    db.ts
-    r2.ts
-    image-processing.ts
-    validation.ts
-  services/
-    events.ts
-    photos.ts
-    uploads.ts
-  types/
+app/
+  (discovery)/
+    layout.tsx
+    page.tsx
+    events/
+      page.tsx
+  (event)/
+    events/
+      [slug]/
+        layout.tsx
+        loading.tsx
+        page.tsx
+        upload/
+          page.tsx
+  admin/
+  api/
+  sign-in/
+  layout.tsx
+components/
+  event-experience/
+    event-experience.tsx
+    themes.ts
+  public-ui.tsx
+  public-ui.module.css
+  public-shell.tsx
+  ui/
+  gallery/
+  upload/
+  admin/
+lib/
+services/
+types/
 ```
 
 Keep the structure conventional and easy to maintain.
@@ -682,11 +725,11 @@ Verify provider usage limits, billing eligibility, R2 CORS configuration and pro
 
 ### Phase 3 — Public Website
 
-- Homepage.
-- Event listing.
-- Event gallery.
+- Standalone event gallery and upload layout.
+- Event-scoped theme preparation.
 - Photograph lightbox.
 - Upload interface.
+- Secondary homepage and event listing.
 - Mobile responsiveness.
 
 ### Phase 4 — Administration Dashboard
@@ -717,7 +760,9 @@ The application is ready when:
 - The production website is accessible.
 - Administrators can authenticate securely.
 - Administrators can create and publish events.
-- Visitors can browse approved photographs.
+- Visitors can open a shared event URL directly and browse approved photographs without passing through the directory.
+- Event gallery and upload pages render no shared public header, main navigation, footer or Admin link.
+- The homepage and event directory remain available as secondary discovery routes.
 - Visitors can preview and download photographs.
 - Multiple-photo uploads work reliably.
 - Thumbnail and preview generation work.
@@ -744,6 +789,8 @@ The following are not required for the initial release:
 - Custom Cloudflare Workers.
 - Dedicated background processing infrastructure.
 - Microservices.
+- A visual redesign or new event-specific art direction as part of the layout separation.
+- Database, backend, infrastructure or deployment changes as part of the layout separation.
 
 ## 22. Long-Term Maintenance
 

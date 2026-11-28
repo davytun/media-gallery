@@ -10,7 +10,7 @@ Church members, guests and photographers browsing, downloading and contributing 
 
 ## Product Purpose
 
-Preserve church celebrations in accessible event albums. Public visitors browse and download without registration, and contribute when an event accepts uploads. The website also demonstrates the owner's design and software craftsmanship to prospective clients. See `prd` and `README.md` for existing product behavior.
+Preserve church celebrations in accessible, standalone event albums. Each shared `/events/[slug]` link opens an independent experience: public visitors browse and download without registration, and contribute when an event accepts uploads. The homepage and event directory are optional discovery surfaces, not required steps. The work also demonstrates the owner's design and software craftsmanship to prospective clients. See `prd`, `DESIGN_SYSTEM.md` and `README.md` for product, frontend architecture and implementation behavior.
 
 ## Brand Personality
 
@@ -22,7 +22,8 @@ Avoid an all-purple canvas, invented purple architecture, AI-generated event ima
 
 ## Design Principles
 
-- Reach the photographs quickly, especially from a shared mobile link.
+- Reach the photographs quickly, especially from a shared mobile link, without requiring directory navigation.
+- Keep each event self-contained and prepare its presentation for event-specific themes.
 - Let authentic people and celebrations carry the page.
 - Demonstrate craft through hierarchy, alignment, spacing and complete interaction states.
 - Keep the church's visual identity recognizable across future events.

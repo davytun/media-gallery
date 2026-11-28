@@ -1,6 +1,6 @@
 # BNJCC Media Gallery
 
-A mobile-first church event photography gallery built with Next.js App Router, TypeScript, Tailwind CSS, and `shadcn/ui`.
+A mobile-first collection of standalone, shareable church event photography experiences built with Next.js App Router, TypeScript, Tailwind CSS, and `shadcn/ui`. Each `/events/[slug]` URL is an independent visitor destination; the homepage and event directory are optional discovery surfaces.
 
 ## Stack
 
@@ -12,15 +12,26 @@ A mobile-first church event photography gallery built with Next.js App Router, T
 
 ## Key Features
 
-- **Public Website (`/`, `/events`, `/events/[slug]`, `/events/[slug]/upload`):**
-  - Browse published church events and view approved photographs with cursor-based pagination.
+- **Standalone Event Experiences (`/events/[slug]`, `/events/[slug]/upload`):**
+  - Open a shared event link directly, without passing through the homepage or event directory.
+  - View approved photographs with cursor-based pagination, with no shared public header, navigation, footer or Admin link.
   - Full-screen lightbox with desktop keyboard navigation, mobile touch swipe, high-quality downloads (`/api/photos/[id]/download`), and accessible photo reporting (`/api/photos/[id]/report`).
   - Direct-to-R2 multi-photo uploads (JPEG, PNG, WebP up to 20 MB; 20 photos/batch) with consent confirmation, progress bars, retry support, and automatic publication after Sharp validation and processing.
+- **Secondary Discovery (`/`, `/events`):**
+  - Optional homepage and event directory with the existing public header/footer and links to standalone event experiences.
 - **Administration Dashboard (`/admin`, `/admin/events`, `/admin/events/new`, `/admin/events/[id]`, `/admin/events/[id]/photos`):**
   - Protected by Clerk and `ADMIN_USER_IDS` server-side authorization.
   - Create and edit events, manage publication status (`draft` / `published`), upload toggles, deadlines, and cover photographs.
   - Filter photographs (`approved`, `suspended`, `failed`), inspect reported photos, and bulk suspend, restore, or permanently delete photographs.
   - Direct administrator uploads (up to 100 photos/batch).
+
+## Frontend Structure
+
+- `app/(discovery)` owns `/` and `/events` with the existing public header/footer.
+- `app/(event)/events/[slug]` owns the standalone gallery and upload experience with a shared dynamic `EventExperience` layout.
+- `components/event-experience` contains the reusable event shell and slug-based theme registry. Themes currently fall back to the unchanged public tokens.
+- `PublicSurface` scopes public fonts and design tokens without adding site chrome. Admin routes retain their independent `AdminAuthGate` shell.
+- Route groups do not change URLs. See `DESIGN_SYSTEM.md` for the frontend architecture contract and `prd` for product requirements.
 
 ## Local Setup
 

@@ -1,18 +1,13 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Calendar, Lock } from "lucide-react";
-import {
-  formatEventDate,
-  PublicFooter,
-  PublicHeader,
-} from "@/components/public-shell";
+import { formatEventDate } from "@/components/public-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { PhotoUploader } from "@/components/upload/photo-uploader";
 import { AppError } from "@/lib/errors";
 import { getPublishedEventBySlug } from "@/services/events";
-import { PublicEmptyState, PublicLoading, PublicSite } from "@/components/public-ui";
+import { PublicEmptyState } from "@/components/public-ui";
 import styles from "@/components/public-ui.module.css";
 
 async function UploadPageContent({
@@ -81,15 +76,5 @@ export default function EventUploadPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  return (
-    <PublicSite>
-      <PublicHeader />
-      <Suspense
-        fallback={<PublicLoading />}
-      >
-        <UploadPageContent params={params} />
-      </Suspense>
-      <PublicFooter />
-    </PublicSite>
-  );
+  return <UploadPageContent params={params} />;
 }

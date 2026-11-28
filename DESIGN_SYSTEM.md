@@ -1,6 +1,6 @@
-# BNJCC Public Website Design System
+# BNJCC Public Frontend Architecture and Design System
 
-UI Phase 01. Design authority: the supplied official 2026 Annual Adult Harvest flyer and the owner's confirmed premium, photography-led, mobile-first direction. Strategic context: `PRODUCT.md`. Product behavior: `prd` and `README.md`.
+Design and frontend architecture authority. Visual authority: the supplied official 2026 Annual Adult Harvest flyer and the owner's confirmed premium, photography-led, mobile-first direction. Strategic context: `PRODUCT.md`. Product behavior: `prd` and `README.md`.
 
 ## 1. Intent and implementation plan
 
@@ -16,6 +16,18 @@ Phase 01 sequence:
 6. Run existing lint and build checks, inspect the diff and report limits.
 
 Future phases can refine event-specific art direction and curated image selection. They do not require rebuilding the visual foundation. Publishing, infrastructure and changes to the administration dashboard require separate scope and are not part of this phase.
+
+### Standalone event architecture revision
+
+The primary public journey now starts at a shared `/events/[slug]` link. Each event is an independent photography experience rather than a page inside a conventional church website.
+
+- `app/(event)/events/[slug]/layout.tsx` owns the gallery and upload shell. It never renders `PublicHeader`, `PublicFooter` or administrative navigation.
+- `app/(discovery)` owns `/` and `/events`. These remain secondary discovery routes with the existing public header and footer.
+- `EventExperience` provides the reusable event boundary, skip link and theme hook. `getEventTheme(slug)` currently falls back to the unchanged public tokens for every event; the registry is intentionally empty until new art direction is approved.
+- `PublicSurface` shares only public fonts, scoped tokens and base presentation. It does not imply shared site chrome.
+- The root layout and `AdminAuthGate` remain separate from both public layouts. No database, API, infrastructure or deployment behavior changes.
+
+This revision is structural only. Existing visual styling, event content, gallery behavior and administrative UI are not redesigned.
 
 ## 2. Research and references
 
@@ -103,11 +115,17 @@ Album captions sit directly on the page. Images, spacing and typography establis
 
 ## 7. Components and interactions
 
-### Public shell
+### Discovery shell
 
-`PublicSite` supplies fonts, public-only theme tokens and a keyboard-visible skip link. `PublicHeader` contains a compact BNJCC identity and direct Galleries/Admin links. The camera symbol identifies the media gallery; it is not a reconstruction of the official church seal. Keep the full church name and address in the footer.
+`PublicSite` supplies fonts, public-only theme tokens and a keyboard-visible skip link for `/` and `/events`. `PublicHeader` contains a compact BNJCC identity and direct Galleries/Admin links. The camera symbol identifies the media gallery; it is not a reconstruction of the official church seal. Keep the full church name and address in the footer.
 
 The header is in normal flow so it does not consume photo browsing space on phones. There are too few navigation items to justify a hamburger menu. Maintain 44px targets and avoid horizontal overflow at 320px.
+
+### Standalone event shell
+
+`EventExperience` supplies the same scoped public visual foundation and skip link for `/events/[slug]` and `/events/[slug]/upload`, but no shared header, navigation, footer or Admin link. The gallery exposes only event-scoped sharing and upload controls; upload returns to its event gallery. The general directory is not a required step or a default back-link from an event.
+
+The dynamic event layout resolves a theme by slug and applies `data-event-theme` plus optional CSS-variable overrides at the event boundary. All events currently inherit the existing tokens unchanged. Future theme entries can adjust approved event art direction without introducing event database fields or affecting discovery and admin pages.
 
 ### Buttons and links
 
@@ -139,13 +157,17 @@ Use the existing Lucide library. Typical sizes: 14–16px inline, 20px in image 
 
 ### Upload and consent
 
-Preserve validation, batch size, retries, processing and publication behavior. Keep the event name and public visibility explanation visible. The existing uploader inherits public colours and button sizing only inside `PublicSite`; the same uploader in admin retains its original styles. The public file selection area also supports Enter and Space; admin mode keeps its existing markup semantics. Consent uses readable 1rem text. Consent and reporting are functional content, not decoration to remove for visual simplicity.
+Preserve validation, batch size, retries, processing and publication behavior. Keep the event name and public visibility explanation visible. The existing uploader inherits public colours and button sizing only inside `PublicSurface`, through either `PublicSite` or `EventExperience`; the same uploader in admin retains its original styles. The public file selection area also supports Enter and Space; admin mode keeps its existing markup semantics. Consent uses readable 1rem text. Consent and reporting are functional content, not decoration to remove for visual simplicity.
 
 ## 8. Photography and layout patterns
 
-### Phone-first homepage
+### Standalone event gallery and upload
 
-Compact header → short introduction → featured album → available supporting albums → footer. No full-screen promotional hero, long feature sections or invented social proof. The featured image follows the introduction without a large empty viewport. Desktop adds a split image/caption composition.
+A shared event link opens directly on the event cover, identity, sharing and upload controls, followed by the photograph grid. No discovery header, footer, directory back-link or Admin link interrupts this journey. The upload page keeps the same event boundary and offers only a return to the current event. Event themes can be layered at this boundary without changing gallery or uploader behavior.
+
+### Phone-first discovery homepage
+
+Compact header → short introduction → featured album → available supporting albums → footer. This homepage and the event directory are secondary discovery surfaces, not prerequisites for an event visit. No full-screen promotional hero, long feature sections or invented social proof. The featured image follows the introduction without a large empty viewport. Desktop adds a split image/caption composition.
 
 ### Editorial bento event index
 
@@ -171,35 +193,74 @@ Keep previous/next, swipe, Escape, report, close and download behavior. Use 44px
 
 Default transitions: 180ms for controls and up to 500ms for subtle image scale. Ease with `cubic-bezier(0.22, 1, 0.36, 1)`. Hover scale is 1.02–1.025 and only enabled for hover-capable devices. Do not animate page layout or block entry behind a reveal sequence. Reduced motion removes transitions, movement and skeleton animation throughout the public shell.
 
-## 10. Code map and usage
+## 10. Frontend architecture, code map and usage
+
+### Route and layout boundaries
+
+| Route | Source | Layout boundary | Visitor role |
+| --- | --- | --- | --- |
+| `/` | `app/(discovery)/page.tsx` | `DiscoveryLayout` | Secondary discovery |
+| `/events` | `app/(discovery)/events/page.tsx` | `DiscoveryLayout` | Secondary directory |
+| `/events/[slug]` | `app/(event)/events/[slug]/page.tsx` | Dynamic `EventLayout` | Primary standalone event |
+| `/events/[slug]/upload` | `app/(event)/events/[slug]/upload/page.tsx` | The same dynamic `EventLayout` | Event-scoped contribution |
+| `/admin/**` | `app/admin/**` | Existing `AdminAuthGate` shell | Administration only |
+
+Parenthesized route groups organize source files without changing URLs. The root layout continues to provide only Clerk, document structure and root Geist fonts. Public discovery chrome and public event presentation are sibling concerns; neither wraps admin routes.
+
+### Component map
 
 | File | Responsibility |
 | --- | --- |
-| `components/public-ui.tsx` | Scoped font loading, PublicSite, empty/loading patterns |
+| `components/public-ui.tsx` | Scoped font loading, `PublicSurface`, `PublicSite`, empty/loading patterns |
 | `components/public-ui.module.css` | Public tokens, typography, component and layout rules |
-| `components/public-shell.tsx` | Public header/footer and unchanged date helper |
-| `components/event-album.tsx` | Reusable event album presentation |
+| `components/public-shell.tsx` | Discovery-only public header/footer and unchanged date helper |
+| `components/event-experience/event-experience.tsx` | Reusable standalone event shell, skip link and theme boundary |
+| `components/event-experience/themes.ts` | Event theme type, default theme and slug registry |
+| `components/event-album.tsx` | Reusable event album presentation for discovery pages |
 | `components/gallery/event-gallery.tsx` | Natural-ratio masonry presentation, existing gallery flow |
 | `components/gallery/photo-lightbox.tsx` | Existing preview with public sizing and surface adjustments |
-| `app/page.tsx`, `app/events/**/page.tsx` | Public page composition |
+| `components/upload/photo-uploader.tsx` | Existing public/admin upload behavior |
+| `app/(event)/events/[slug]/loading.tsx` | Event route loading state inside the event shell |
+
+### Composition
+
+Discovery pages receive their chrome from `app/(discovery)/layout.tsx`:
 
 ```tsx
 <PublicSite>
   <PublicHeader />
   <Suspense fallback={<PublicLoading />}>
-    <main id="main-content" className={styles.main}>
-      {/* Existing server data and public content */}
-    </main>
+    {/* Discovery page content */}
   </Suspense>
   <PublicFooter />
 </PublicSite>
 ```
 
-Theme variables are scoped to the CSS module's `.site`. Do not move them to `:root` or change the shared button defaults as a shortcut. Root Geist fonts, admin pages, authentication, API routes, storage, database schema and deployment settings remain outside this implementation. One local styling configuration fix narrows the existing Tailwind loader in `next.config.ts` from every CSS file to `app/globals.css`: the original wildcard rewrote CSS modules into plain CSS and erased their class exports, including font-generated modules. No hosting or service configuration is changed.
+Event pages receive their standalone shell from `app/(event)/events/[slug]/layout.tsx`:
+
+```tsx
+const { slug } = await params;
+
+<EventExperience theme={getEventTheme(slug)}>
+  {/* Gallery or upload page content; no PublicHeader/PublicFooter */}
+</EventExperience>
+```
+
+The event layout owns the skip link and theme, so gallery and upload pages must not wrap themselves in `PublicSite` or duplicate the shell. `loading.tsx` supplies the route-level fallback inside that layout.
+
+### Theme contract
+
+`EventTheme` has a stable `id` and optional CSS custom-property overrides. `getEventTheme(slug)` returns a registered theme or `defaultEventTheme`. The registry starts empty, preserving the current appearance for every event. Add a theme only when its art direction is approved, and scope overrides to public tokens rather than global `:root` values. Event theming must not require database columns, API changes or admin UI changes.
+
+Theme variables remain scoped to the CSS module's `.site`, now rendered by `PublicSurface`. Do not move them to `:root` or change shared button defaults as a shortcut. Root Geist fonts, admin pages, authentication, API routes, storage, database schema and deployment settings remain outside this implementation. One local styling configuration fix narrows the existing Tailwind loader in `next.config.ts` from every CSS file to `app/globals.css`: the original wildcard rewrote CSS modules into plain CSS and erased their class exports, including font-generated modules. No hosting or service configuration is changed.
 
 ## 11. Acceptance review
 
 - Inspect 320px, 390px and 430px phone layouts, then tablet and wide desktop.
+- Open `/events/[slug]` and `/events/[slug]/upload` directly; confirm no shared public header, main navigation, footer, Admin link or directory back-link appears.
+- Confirm both event pages use the same `EventExperience` boundary and `data-event-theme` value, with one skip link and one `main-content` target.
+- Confirm `/` and `/events` retain the discovery header/footer and all existing URLs remain unchanged.
+- Confirm admin pages still use only `AdminAuthGate` and root styling.
 - Confirm no horizontal overflow, awkward heading breaks or overlapping actions.
 - Check gallery, preview and upload on touch as well as keyboard.
 - Verify empty albums, missing covers, long names, loading, errors and closed uploads.
@@ -224,3 +285,18 @@ Theme variables are scoped to the CSS module's `.site`. Do not move them to `:ro
 Limits: current live data contains one event with one test artwork image. Multiple-album bento composition, mixed portrait/landscape content and paginated masonry need a representative content review. No new images were generated or uploaded, and no reports or uploads were submitted during this UI pass. Real iPhone/Android, swipe behavior, full upload/download flows and signed-in admin regression checks have not been exercised. The existing browser profile also produces hydration warnings showing extension-injected attributes (including `cz-shortcut-listen`), alongside Clerk development-key warnings; these were not suppressed or addressed by changing authentication code.
 
 Choose approved church photographs and the intended cover crop before the final event-content review. The test event's stored date is 27 November 2026; the supplied flyer states 6 December 2026 at 11:00 AM. This UI phase deliberately does not edit event records.
+
+## 13. Standalone event architecture verification record
+
+28 November 2026:
+
+- `pnpm.cmd lint`: passed, exit 0.
+- `pnpm.cmd build`: passed, including TypeScript compilation and generation of all 20 pages.
+- `pnpm.cmd exec tsc --noEmit`: passed.
+- `git diff --check`: passed.
+- Generated route types and the production route manifest preserve `/`, `/events`, `/events/[slug]` and `/events/[slug]/upload`; route groups do not alter URLs.
+- Source audit found no `PublicHeader`, `PublicFooter`, `PublicSite`, Admin link or directory back-link inside `app/(event)`. Public header/footer composition occurs only in `app/(discovery)/layout.tsx`.
+- The final event layout resolves params inside Suspense to satisfy Next.js 16 Cache Components while retaining streamed loading.
+- No admin, API, service, database, infrastructure or deployment source files changed.
+
+Limits: this was a structural verification pass, not a redesign or live browser/device review. Gallery interaction, lightbox, upload/download/reporting, signed-in administration and moderation still require their existing runtime regression coverage.

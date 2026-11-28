@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import { Images } from "lucide-react";
 import styles from "./public-ui.module.css";
@@ -16,12 +16,38 @@ const body = Manrope({
   display: "swap",
 });
 
-export function PublicSite({ children }: { children: ReactNode }) {
+type PublicSurfaceProps = {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  "data-event-theme"?: string;
+};
+
+export function PublicSurface({
+  children,
+  className,
+  style,
+  "data-event-theme": eventTheme,
+}: PublicSurfaceProps) {
   return (
-    <div className={`${styles.site} ${heading.variable} ${body.variable}`}>
-      <a href="#main-content" className={styles.skipLink}>Skip to content</a>
+    <div
+      className={[styles.site, heading.variable, body.variable, className]
+        .filter(Boolean)
+        .join(" ")}
+      style={style}
+      data-event-theme={eventTheme}
+    >
       {children}
     </div>
+  );
+}
+
+export function PublicSite({ children }: { children: ReactNode }) {
+  return (
+    <PublicSurface>
+      <a href="#main-content" className={styles.skipLink}>Skip to content</a>
+      {children}
+    </PublicSurface>
   );
 }
 
@@ -35,10 +61,10 @@ export function PublicEmptyState({ title, children }: { title: string; children:
   );
 }
 
-export function PublicLoading() {
+export function PublicLoading({ label = "Loading galleries" }: { label?: string }) {
   return (
-    <main id="main-content" className={styles.main} aria-busy="true" aria-label="Loading event galleries">
-      <span className="sr-only" role="status">Loading galleries…</span>
+    <main id="main-content" className={styles.main} aria-busy="true" aria-label={label}>
+      <span className="sr-only" role="status">{label}…</span>
       <div className={styles.skeletonHeading} />
       <div className={styles.skeletonPhoto} />
     </main>

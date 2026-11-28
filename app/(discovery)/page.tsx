@@ -1,9 +1,8 @@
-﻿import { Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowUpRight, Upload } from "lucide-react";
-import { PublicFooter, PublicHeader } from "@/components/public-shell";
-import { PublicEmptyState, PublicLoading, PublicSite } from "@/components/public-ui";
+import { PublicEmptyState, PublicLoading } from "@/components/public-ui";
 import { EventAlbum } from "@/components/event-album";
 import { buttonVariants } from "@/components/ui/button";
 import { listPublishedEvents } from "@/services/events";
@@ -57,10 +56,6 @@ async function HomeContent() {
 
 export default function HomePage() {
   return (
-    <PublicSite>
-      <PublicHeader />
-      <Suspense fallback={<PublicLoading />}><HomeContent /></Suspense>
-      <PublicFooter />
-    </PublicSite>
+    <Suspense fallback={<PublicLoading />}><HomeContent /></Suspense>
   );
 }
