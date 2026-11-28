@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Images, Loader2, Upload } from "lucide-react";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
@@ -13,6 +13,8 @@ interface EventGalleryProps {
   initialPhotos: PublicPhotoItem[];
   initialNextCursor: string | null;
   uploadsOpen: boolean;
+  onUpload?: () => void;
+  refreshSignal?: number;
 }
 
 export function EventGallery({
@@ -20,6 +22,8 @@ export function EventGallery({
   initialPhotos,
   initialNextCursor,
   uploadsOpen,
+  onUpload,
+  refreshSignal = 0,
 }: EventGalleryProps) {
   const [photos, setPhotos] = useState<PublicPhotoItem[]>(initialPhotos);
   const [nextCursor, setNextCursor] = useState<string | null>(
@@ -27,12 +31,58 @@ export function EventGallery({
   );
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorAction, setErrorAction] = useState<"refresh" | "load-more" | null>(
+    null
+  );
+  const [refreshAttempt, setRefreshAttempt] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (refreshSignal === 0) return;
+    let cancelled = false;
+
+    async function refreshGallery() {
+      setError(null);
+      setErrorAction(null);
+      try {
+        const res = await fetch(`/api/events/${slug}/photos?limit=24`, {
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          throw new Error(body?.error || "Failed to refresh photographs");
+        }
+        const data = (await res.json()) as {
+          items: PublicPhotoItem[];
+          nextCursor: string | null;
+        };
+        if (!cancelled) {
+          setPhotos(data.items);
+          setNextCursor(data.nextCursor);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setErrorAction("refresh");
+          setError(
+            err instanceof Error ? err.message : "Failed to refresh photographs"
+          );
+        }
+      }
+    }
+
+    void refreshGallery();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshSignal, refreshAttempt, slug]);
 
   async function handleLoadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     setError(null);
+    setErrorAction(null);
 
     try {
       const params = new URLSearchParams({
@@ -55,6 +105,7 @@ export function EventGallery({
       setPhotos((prev) => [...prev, ...data.items]);
       setNextCursor(data.nextCursor);
     } catch (err) {
+      setErrorAction("load-more");
       setError(
         err instanceof Error ? err.message : "Failed to load more photographs"
       );
@@ -62,6 +113,26 @@ export function EventGallery({
       setLoadingMore(false);
     }
   }
+
+  function handleRetryError() {
+    if (errorAction === "refresh") {
+      setRefreshAttempt((value) => value + 1);
+      return;
+    }
+    void handleLoadMore();
+  }
+
+  const galleryError = error ? (
+    <div
+      role="alert"
+      className="flex w-full max-w-md flex-col items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-center text-sm"
+    >
+      <p className="text-destructive">{error}</p>
+      <Button variant="outline" size="sm" onClick={handleRetryError}>
+        Retry
+      </Button>
+    </div>
+  ) : null;
 
   if (photos.length === 0) {
     return (
@@ -73,15 +144,26 @@ export function EventGallery({
             ? "Be the first to share photographs from this event."
             : "Approved photographs from this event will appear here."}
         </p>
-        {uploadsOpen && (
-          <Link
-            href={`/events/${slug}/upload`}
-            className={buttonVariants({ className: "mt-2" })}
-          >
-            <Upload className="mr-1.5 h-4 w-4" />
-            Upload Photos
-          </Link>
-        )}
+        {uploadsOpen &&
+          (onUpload ? (
+            <button
+              type="button"
+              onClick={onUpload}
+              className={buttonVariants({ className: "mt-2" })}
+            >
+              <Upload className="mr-1.5 h-4 w-4" />
+              Upload Photos
+            </button>
+          ) : (
+            <Link
+              href={`/events/${slug}/upload`}
+              className={buttonVariants({ className: "mt-2" })}
+            >
+              <Upload className="mr-1.5 h-4 w-4" />
+              Upload Photos
+            </Link>
+          ))}
+        {galleryError}
       </section>
     );
   }
@@ -123,14 +205,7 @@ export function EventGallery({
         ))}
       </div>
 
-      {error && (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-center text-sm">
-          <p className="text-destructive">{error}</p>
-          <Button variant="outline" size="sm" onClick={handleLoadMore}>
-            Retry
-          </Button>
-        </div>
-      )}
+      {galleryError}
 
       {nextCursor && (
         <div className="flex justify-center pt-4">

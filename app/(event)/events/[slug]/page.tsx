@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Calendar, Lock, Upload } from "lucide-react";
 import { EventGallery } from "@/components/gallery/event-gallery";
-import { HarvestHero } from "@/components/event-experience/harvest-hero";
+import { HarvestGalleryExperience } from "@/components/event-experience/harvest-gallery-experience";
 import { getEventTheme } from "@/components/event-experience/themes";
 import { ShareButton } from "@/components/gallery/share-button";
 import { formatEventDate } from "@/components/public-shell";
@@ -39,18 +39,13 @@ async function EventGalleryContent({
   if (getEventTheme(slug).id === "harvest-2026") {
     return (
       <main id="main-content" className={styles.harvestMain}>
-        <HarvestHero slug={event.slug} uploadsOpen={event.uploads_open} />
-        <section
-          className={styles.harvestGallerySection}
-          aria-label="Event photographs"
-        >
-          <EventGallery
-            slug={event.slug}
-            initialPhotos={initialGallery.items}
-            initialNextCursor={initialGallery.nextCursor}
-            uploadsOpen={event.uploads_open}
-          />
-        </section>
+        <HarvestGalleryExperience
+          slug={event.slug}
+          eventName={event.name}
+          uploadsOpen={event.uploads_open}
+          initialPhotos={initialGallery.items}
+          initialNextCursor={initialGallery.nextCursor}
+        />
       </main>
     );
   }

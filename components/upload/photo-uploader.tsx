@@ -6,18 +6,25 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  Plus,
   RefreshCw,
   Trash2,
   Upload,
   UploadCloud,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import styles from "@/components/upload/photo-upload-sheet.module.css";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const CONCURRENCY = 3;
 
 type ItemStatus = "ready" | "uploading" | "processing" | "completed" | "failed";
+
+export interface UploadBatchResult {
+  completedCount: number;
+  failedCount: number;
+}
 
 interface UploadItem {
   localId: string;
@@ -90,16 +97,24 @@ export function PhotoUploader({
   slug,
   eventName,
   mode = "public",
+  presentation = "inline",
   onBatchComplete,
+  onUploadStateChange,
+  onDone,
 }: {
   slug: string;
   eventName: string;
   mode?: "public" | "admin";
-  onBatchComplete?: () => void;
+  presentation?: "inline" | "sheet";
+  onBatchComplete?: (result: UploadBatchResult) => void;
+  onUploadStateChange?: (uploading: boolean) => void;
+  onDone?: () => void;
 }) {
   const isAdminMode = mode === "admin";
+  const isSheetPresentation = presentation === "sheet" && !isAdminMode;
   const maxBatchSize = isAdminMode ? 100 : 20;
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const uploadingRef = useRef(false);
   const itemsRef = useRef<UploadItem[]>([]);
   const [items, setItems] = useState<UploadItem[]>([]);
   const [consent, setConsent] = useState(isAdminMode);
@@ -188,7 +203,7 @@ export function PhotoUploader({
     });
   }
 
-  async function processSingleItem(item: UploadItem) {
+  async function processSingleItem(item: UploadItem): Promise<boolean> {
     try {
       let photoId = item.photoId;
       let uploadUrl = item.uploadUrl;
@@ -266,27 +281,38 @@ export function PhotoUploader({
         progress: 100,
         error: undefined,
       });
+      return true;
     } catch (err) {
       updateItem(item.localId, {
         status: "failed",
         error: err instanceof Error ? err.message : "Upload failed",
       });
+      return false;
     }
   }
 
   async function runQueue(targetItems: UploadItem[]) {
-    if (targetItems.length === 0 || isUploading) return;
+    if (targetItems.length === 0 || uploadingRef.current) return;
     setBatchError(null);
+    uploadingRef.current = true;
     setIsUploading(true);
+    onUploadStateChange?.(true);
 
     let cursor = 0;
+    let completedCount = 0;
+    let failedCount = 0;
     const workers = Array.from(
       { length: Math.min(CONCURRENCY, targetItems.length) },
       async () => {
         while (cursor < targetItems.length) {
           const next = targetItems[cursor++];
           if (next) {
-            await processSingleItem(next);
+            const succeeded = await processSingleItem(next);
+            if (succeeded) {
+              completedCount += 1;
+            } else {
+              failedCount += 1;
+            }
           }
         }
       }
@@ -294,7 +320,9 @@ export function PhotoUploader({
 
     await Promise.all(workers);
     setIsUploading(false);
-    onBatchComplete?.();
+    uploadingRef.current = false;
+    onUploadStateChange?.(false);
+    onBatchComplete?.({ completedCount, failedCount });
   }
 
   function handleStartUpload() {
@@ -315,11 +343,271 @@ export function PhotoUploader({
     void runQueue(failedItems);
   }
 
+  function handleRetryItem(localId: string) {
+    if (!consent) {
+      setBatchError("Please confirm the upload consent checkbox first.");
+      return;
+    }
+    const target = items.find((item) => item.localId === localId);
+    if (target?.status === "failed") {
+      void runQueue([target]);
+    }
+  }
+
   const readyCount = items.filter((i) => i.status === "ready").length;
   const completedCount = items.filter((i) => i.status === "completed").length;
   const failedCount = items.filter((i) => i.status === "failed").length;
   const allCompleted =
     items.length > 0 && completedCount === items.length && !isUploading;
+  const activeCount = items.length - completedCount;
+
+  if (isSheetPresentation) {
+    return (
+      <div className={styles.uploader}>
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          className={styles.hiddenInput}
+          onChange={(event) => {
+            if (event.target.files) {
+              addFiles(event.target.files);
+              event.target.value = "";
+            }
+          }}
+        />
+
+        <div
+          className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ""}`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!isUploading) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            if (!isUploading && event.dataTransfer.files.length > 0) {
+              addFiles(event.dataTransfer.files);
+            }
+          }}
+        >
+          <button
+            type="button"
+            className={styles.pickerButton}
+            onClick={() => inputRef.current?.click()}
+            disabled={isUploading || activeCount >= maxBatchSize}
+            data-upload-autofocus
+          >
+            <span className={styles.pickerIcon} aria-hidden="true">
+              <Plus size={22} />
+            </span>
+            <span className={styles.pickerLabel}>
+              {items.length === 0 ? "Choose photos" : "Add more photos"}
+            </span>
+            <span className={styles.pickerHint}>
+              JPEG, PNG or WebP. Up to 20 MB per photo and {maxBatchSize} photos
+              per batch.
+            </span>
+          </button>
+        </div>
+
+        {batchError && (
+          <div className={styles.batchError} role="alert">
+            <AlertCircle size={17} aria-hidden="true" />
+            <p>{batchError}</p>
+          </div>
+        )}
+
+        {allCompleted && (
+          <div className={styles.successPanel} role="status">
+            <CheckCircle2 size={20} aria-hidden="true" />
+            <div>
+              <strong>
+                {completedCount}{" "}
+                {completedCount === 1 ? "photograph" : "photographs"} published
+              </strong>
+              <p>Your photographs are now live in the gallery.</p>
+            </div>
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <>
+            <div className={styles.selectionHeader}>
+              <span className={styles.selectionCount}>
+                {items.length} selected
+              </span>
+              <button
+                type="button"
+                className={styles.addMoreButton}
+                onClick={() => inputRef.current?.click()}
+                disabled={isUploading || activeCount >= maxBatchSize}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Add more
+              </button>
+            </div>
+
+            <div className={styles.itemGrid}>
+              {items.map((item) => (
+                <article key={item.localId} className={styles.itemCard}>
+                  <div className={styles.previewFrame}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.previewUrl}
+                      alt={item.file.name}
+                      className={styles.previewImage}
+                    />
+
+                    {(item.status === "ready" || item.status === "failed") &&
+                      !isUploading && (
+                        <button
+                          type="button"
+                          className={styles.removeButton}
+                          onClick={() => removeItem(item.localId)}
+                          aria-label={`Remove ${item.file.name}`}
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </button>
+                      )}
+
+                    {item.status === "uploading" && (
+                      <div className={styles.progressOverlay}>
+                        Uploading {item.progress}%
+                        <div
+                          className={styles.progressTrack}
+                          role="progressbar"
+                          aria-label={`Uploading ${item.file.name}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={item.progress}
+                        >
+                          <div
+                            className={styles.progressFill}
+                            style={{ width: `${item.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {item.status === "processing" && (
+                      <div className={styles.processingOverlay} role="status">
+                        <Loader2
+                          size={15}
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
+                        Processing
+                      </div>
+                    )}
+
+                    {item.status === "completed" && (
+                      <div className={styles.publishedBadge}>
+                        <CheckCircle2 size={15} aria-hidden="true" />
+                        Published
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={styles.itemDetails}>
+                    <p className={styles.itemName} title={item.file.name}>
+                      {item.file.name}
+                    </p>
+                    <p className={styles.itemSize}>
+                      {formatBytes(item.file.size)}
+                    </p>
+                    {item.status === "failed" && (
+                      <>
+                        <p className={styles.itemError}>
+                          {item.error || "Upload failed"}
+                        </p>
+                        <button
+                          type="button"
+                          className={styles.retryButton}
+                          onClick={() => handleRetryItem(item.localId)}
+                          disabled={isUploading}
+                        >
+                          <RefreshCw size={14} aria-hidden="true" />
+                          Retry photo
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className={styles.sheetFooter}>
+              {!isAdminMode && (
+                <div className={styles.consentBox}>
+                  <label className={styles.consentLabel}>
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(event) => setConsent(event.target.checked)}
+                      disabled={isUploading}
+                    />
+                    <span>I have permission to share these photos publicly and allow others to download them.
+                    </span>
+                  </label>
+                </div>
+              )}
+
+              <div className={styles.footerSummary}>
+                <span>
+                  {completedCount} of {items.length} published
+                </span>
+                {isUploading && <span>Uploading in progress</span>}
+              </div>
+
+              <div className={styles.footerActions}>
+                {failedCount > 0 && !isUploading && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleRetryFailed}
+                  >
+                    <RefreshCw className="mr-1.5 h-4 w-4" />
+                    Retry failed ({failedCount})
+                  </Button>
+                )}
+
+                {allCompleted && onDone ? (
+                  <Button type="button" onClick={onDone}>
+                    <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                    Done
+                  </Button>
+                ) : (
+                  (readyCount > 0 || isUploading) && (
+                    <Button
+                      type="button"
+                      onClick={handleStartUpload}
+                      disabled={isUploading || !consent}
+                    >
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="mr-1.5 h-4 w-4" />
+                          Upload {readyCount}{" "}
+                          {readyCount === 1 ? "photo" : "photos"}
+                        </>
+                      )}
+                    </Button>
+                  )
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -346,11 +634,10 @@ export function PhotoUploader({
           }
         }}
         onClick={() => inputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors sm:p-12 ${
-          dragging
-            ? "border-primary bg-primary/5"
-            : "border-muted-foreground/25 hover:border-muted-foreground/50 hover:bg-muted/30"
-        }`}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors sm:p-12 ${dragging
+          ? "border-primary bg-primary/5"
+          : "border-muted-foreground/25 hover:border-muted-foreground/50 hover:bg-muted/30"
+          }`}
       >
         <input
           ref={inputRef}
@@ -495,10 +782,7 @@ export function PhotoUploader({
                   className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
                 />
                 <span>
-                  I confirm that I have permission to share these photographs, and
-                  I understand that approved photographs will become{" "}
-                  <strong>publicly visible and downloadable</strong> in the BNJCC
-                  Media Gallery.
+                  I have permission to share these photos publicly and allow others to download them.
                 </span>
               </label>
             )}

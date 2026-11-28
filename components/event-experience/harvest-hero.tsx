@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Lock, Upload } from "lucide-react";
 import styles from "@/components/public-ui.module.css";
 
 export function HarvestHero({
-  slug,
   uploadsOpen,
+  uploadOpen,
+  onUpload,
 }: {
-  slug: string;
   uploadsOpen: boolean;
+  uploadOpen: boolean;
+  onUpload: () => void;
 }) {
   const heroRef = useRef<HTMLElement>(null);
   const [showFloatingUpload, setShowFloatingUpload] = useState(false);
-  const uploadHref = `/events/${slug}/upload`;
 
   useEffect(() => {
     const hero = heroRef.current;
@@ -51,14 +51,18 @@ export function HarvestHero({
           </div>
 
           {uploadsOpen ? (
-            <Link
-              href={uploadHref}
+            <button
+              type="button"
+              onClick={onUpload}
               className={styles.harvestUpload}
+              data-upload-trigger="hero"
               aria-label="Upload photographs"
+              aria-haspopup="dialog"
+              aria-expanded={uploadOpen}
             >
               <Upload size={20} strokeWidth={2} aria-hidden="true" />
               <span>Upload</span>
-            </Link>
+            </button>
           ) : (
             <span
               className={`${styles.harvestUpload} ${styles.harvestUploadClosed}`}
@@ -78,15 +82,19 @@ export function HarvestHero({
         </div>
       </header>
 
-      {uploadsOpen && showFloatingUpload && (
-        <Link
-          href={uploadHref}
+      {uploadsOpen && showFloatingUpload && !uploadOpen && (
+        <button
+          type="button"
+          onClick={onUpload}
           className={`${styles.harvestUpload} ${styles.floatingUpload}`}
+          data-upload-trigger="floating"
           aria-label="Upload photographs"
+          aria-haspopup="dialog"
+          aria-expanded={uploadOpen}
         >
           <Upload size={19} strokeWidth={2} aria-hidden="true" />
           <span>Upload</span>
-        </Link>
+        </button>
       )}
     </>
   );
