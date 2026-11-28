@@ -165,6 +165,131 @@
 .lightboxImage { min-height: 0; }
 .lightboxImage img { max-height: 100%; }
 
+.reportForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.125rem;
+  border: 1px solid var(--brand-gold-soft, #d8c58f);
+  border-radius: 1rem;
+  background: #fffcf7;
+  box-shadow: 0 18px 50px rgb(24 0 42 / 32%);
+  color: var(--foreground);
+  font-family: var(--font-public-body), Arial, sans-serif;
+}
+
+.reportHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.reportForm .reportTitle {
+  margin: 0;
+  color: var(--brand-purple);
+  font-family: var(--font-public-heading), Georgia, serif;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.reportClose {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid #e4d6e9;
+  border-radius: 50%;
+  background: #fffaf4;
+  color: var(--brand-purple);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out);
+}
+
+.reportClose:hover { background: #f5ecf8; }
+.reportClose:focus-visible { outline: 2px solid var(--brand-secondary); outline-offset: 2px; }
+
+.reportLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.reportTextarea {
+  width: 100%;
+  min-height: 5.5rem;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 0.75rem;
+  border: 1px solid #d8c9de;
+  border-radius: 0.75rem;
+  background: #fffaf4;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  transition: border-color 180ms var(--ease-out);
+}
+
+.reportTextarea::placeholder { color: var(--muted-foreground); opacity: 0.78; }
+.reportTextarea:focus-visible { border-color: var(--brand-secondary); outline: 2px solid var(--brand-secondary); outline-offset: 2px; }
+
+.reportMessage {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid;
+  border-radius: 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.reportMessageError { border-color: #e7b8b8; background: #fff4f1; color: var(--brand-red); }
+.reportMessageSuccess { border-color: var(--brand-gold-soft, #d8c58f); background: #faf5ea; color: var(--brand-purple); }
+
+.reportActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+
+.reportCancel,
+.reportSubmit {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+.reportCancel { border: 1px solid var(--brand-gold-soft, #d8c58f); background: transparent; color: var(--brand-purple); }
+.reportCancel:hover { background: #faf5ea; }
+.reportSubmit { border: 1px solid var(--brand-purple); background: var(--brand-purple); color: var(--primary-foreground); }
+.reportSubmit:hover { border-color: #450a68; background: #450a68; }
+.reportSubmit:disabled { cursor: not-allowed; opacity: 0.45; }
+.reportCancel:focus-visible,
+.reportSubmit:focus-visible { outline: 2px solid var(--brand-secondary); outline-offset: 2px; }
+
+@media (max-width: 639px) {
+  .reportForm { padding: 1rem; }
+}
+
 @keyframes breathe { 50% { opacity: 0.5; } }
 @media (hover: hover) {
   .album:hover .albumImage img { transform: scale(1.025); }

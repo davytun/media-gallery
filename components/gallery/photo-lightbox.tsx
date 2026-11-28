@@ -199,20 +199,20 @@ export function PhotoLightbox({
         >
           <form
             onSubmit={handleReportSubmit}
-            className="flex flex-col gap-3 rounded-lg border border-white/15 bg-zinc-900 p-4 text-sm"
+            className={styles.reportForm}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-medium">Report Photograph</h2>
+            <div className={styles.reportHeader}>
+              <h2 className={styles.reportTitle}>Report Photograph</h2>
               <button
                 type="button"
                 onClick={() => setReportOpen(false)}
                 aria-label="Close report form"
-                className="text-white/60 hover:text-white"
+                className={styles.reportClose}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <label className="flex flex-col gap-1.5 text-xs text-white/80">
+            <label className={styles.reportLabel}>
               <span>Why should an administrator review this photograph?</span>
               <textarea
                 required
@@ -222,32 +222,32 @@ export function PhotoLightbox({
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
                 placeholder="e.g., Requesting removal, privacy concern, or inappropriate content"
-                className="rounded-md border border-white/20 bg-black/50 p-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/40"
+                className={styles.reportTextarea}
               />
             </label>
             {reportMessage && (
               <p
-                className={`text-xs ${
-                  reportMessage.type === "error"
-                    ? "text-red-400"
-                    : "text-emerald-400"
-                }`}
+                aria-live="polite"
+                className={`${styles.reportMessage} ${reportMessage.type === "error"
+                    ? styles.reportMessageError
+                    : styles.reportMessageSuccess
+                  }`}
               >
                 {reportMessage.text}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            <div className={styles.reportActions}>
               <button
                 type="button"
                 onClick={() => setReportOpen(false)}
-                className="rounded-md px-3 py-1.5 text-xs text-white/75 hover:bg-white/10"
+                className={styles.reportCancel}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={reportSubmitting || reportReason.trim().length < 3}
-                className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-white/90 disabled:opacity-50"
+                className={styles.reportSubmit}
               >
                 {reportSubmitting && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

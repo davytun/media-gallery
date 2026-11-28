@@ -140,6 +140,7 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
   const rows = (await sql`
     SELECT
       e.*,
+      e.event_date::text AS event_date_text,
       COALESCE(COUNT(p.id), 0)::int AS total_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'approved'), 0)::int AS approved_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'suspended'), 0)::int AS suspended_photos,
@@ -152,6 +153,7 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
     ORDER BY e.event_date DESC, e.created_at DESC
   `) as Array<
     EventRow & {
+      event_date_text: string;
       total_photos: number;
       approved_photos: number;
       suspended_photos: number;
@@ -166,7 +168,7 @@ export async function listAllEvents(): Promise<AdminEventSummary[]> {
       name: row.name,
       slug: row.slug,
       description: row.description,
-      event_date: row.event_date,
+      event_date: row.event_date_text,
       cover_photo_id: row.cover_photo_id,
       status: row.status,
       uploads_enabled: row.uploads_enabled,
@@ -191,6 +193,7 @@ export async function getAdminEventById(
   const rows = (await sql`
     SELECT
       e.*,
+      e.event_date::text AS event_date_text,
       COALESCE(COUNT(p.id), 0)::int AS total_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'approved'), 0)::int AS approved_photos,
       COALESCE(COUNT(p.id) FILTER (WHERE p.status = 'suspended'), 0)::int AS suspended_photos,
@@ -204,6 +207,7 @@ export async function getAdminEventById(
     LIMIT 1
   `) as Array<
     EventRow & {
+      event_date_text: string;
       total_photos: number;
       approved_photos: number;
       suspended_photos: number;
@@ -222,7 +226,7 @@ export async function getAdminEventById(
     name: row.name,
     slug: row.slug,
     description: row.description,
-    event_date: row.event_date,
+    event_date: row.event_date_text,
     cover_photo_id: row.cover_photo_id,
     status: row.status,
     uploads_enabled: row.uploads_enabled,
