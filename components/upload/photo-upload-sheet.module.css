@@ -78,7 +78,7 @@
 
 .sheetNotice {
   margin: 0.375rem 0 0;
-  color: var(--brand-bronze);
+  color: var(--brand-gold-deep, #8a6318);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -123,7 +123,7 @@
 
 .dropzone {
   padding: 0.375rem;
-  border: 1px solid #d8c58f;
+  border: 1px solid var(--brand-gold-soft, #d8c58f);
   border-radius: 1rem;
   background: #faf5ea;
   transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
@@ -160,7 +160,7 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border: 1px solid #d8c58f;
+  border: 1px solid var(--brand-gold-soft, #d8c58f);
   border-radius: 50%;
   background: #fffaf4;
   color: var(--brand-purple);
@@ -199,7 +199,7 @@
 }
 
 .successPanel {
-  border: 1px solid #d8c58f;
+  border: 1px solid var(--brand-gold-soft, #d8c58f);
   background: #faf5ea;
   color: var(--brand-purple);
 }
@@ -229,7 +229,7 @@
   justify-content: center;
   gap: 0.375rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #d8c58f;
+  border: 1px solid var(--brand-gold-soft, #d8c58f);
   border-radius: 999px;
   background: #fffaf4;
   color: var(--brand-purple);
@@ -309,7 +309,7 @@
 
 .progressOverlay { padding: 0.5rem; }
 .processingOverlay { display: flex; min-height: 2.25rem; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.5rem; }
-.publishedBadge { display: flex; min-height: 2.25rem; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.5rem; background: rgb(51 0 101 / 94%); color: #fff5dc; }
+.publishedBadge { display: flex; min-height: 2.25rem; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.5rem; background: rgb(51 0 101 / 94%); color: var(--brand-gold-light, #fff5dc); }
 
 .progressTrack {
   height: 0.25rem;
@@ -339,7 +339,7 @@
   justify-content: center;
   gap: 0.375rem;
   margin-top: 0.5rem;
-  border: 1px solid #d8c58f;
+  border: 1px solid var(--brand-gold-soft, #d8c58f);
   border-radius: 0.625rem;
   background: #fffaf4;
   color: var(--brand-purple);

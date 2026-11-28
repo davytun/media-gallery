@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Cormorant_Garamond, Great_Vibes, Manrope } from "next/font/google";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
 import { Images } from "lucide-react";
 import styles from "./public-ui.module.css";
 
@@ -13,13 +13,6 @@ const heading = Cormorant_Garamond({
 const body = Manrope({
   subsets: ["latin"],
   variable: "--font-public-body",
-  display: "swap",
-});
-
-const calligraphy = Great_Vibes({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-harvest-calligraphy",
   display: "swap",
 });
 
@@ -42,7 +35,6 @@ export function PublicSurface({
         styles.site,
         heading.variable,
         body.variable,
-        calligraphy.variable,
         className,
       ]
         .filter(Boolean)

@@ -196,6 +196,10 @@
   .eventHeading { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; }
 }
 .harvestMain {
+  --brand-gold: #e6b83f;
+  --brand-gold-light: #ffd12b;
+  --brand-gold-soft: #d9c18a;
+  --brand-gold-deep: #8a6318;
   width: 100%;
   max-width: none;
   flex: 1;
@@ -294,8 +298,66 @@
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
   z-index: 40;
+  display: inline-flex;
+  width: 8.75rem;
+  min-width: 3rem;
   min-height: 3rem;
-  box-shadow: 0 10px 30px rgb(24 0 42 / 26%);
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-purple);
+  box-shadow: 0 8px 24px rgb(24 0 42 / 22%);
+  color: var(--primary-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    width 220ms var(--ease-out),
+    padding 220ms var(--ease-out),
+    gap 220ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.floatingUpload > svg { flex: none; }
+.floatingUpload:active { transform: translateY(1px); }
+.floatingUpload:focus-visible { outline-color: var(--brand-secondary); }
+
+.floatingUploadLabel {
+  display: inline-block;
+  max-width: 5rem;
+  overflow: hidden;
+  opacity: 1;
+  pointer-events: none;
+  transition:
+    max-width 220ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.floatingUploadCollapsed {
+  width: 3rem;
+  gap: 0;
+  padding: 0;
+}
+
+.floatingUploadCollapsed .floatingUploadLabel {
+  max-width: 0;
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .floatingUpload:hover { background: #450a68; }
 }
 
 .harvestHeading {
@@ -306,18 +368,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(1rem, 2.5vw, 2rem) 1rem 0;
+  padding: clamp(0.75rem, 1.8vw, 1.25rem) 1rem 0;
   text-align: center;
 }
 
 .harvestTitle {
   max-width: 100%;
   margin: 0;
-  color: #fff5dc;
-  font-family: var(--font-harvest-calligraphy), "Brush Script MT", cursive;
-  font-size: clamp(1.35rem, 6.25vw, 5rem);
+  color: var(--brand-gold-light);
+  font-family: var(--font-harvest-calligraphy), "Brush Script MT", "Segoe Script", cursive;
+  font-size: clamp(4.5rem, 14vw, 13rem);
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.02;
   letter-spacing: 0;
   text-shadow: 0 3px 18px rgb(24 0 42 / 34%);
   text-wrap: nowrap;
@@ -337,7 +399,7 @@
   white-space: nowrap;
 }
 
-.harvestTheme span { padding-inline: clamp(0.25rem, 0.7vw, 0.625rem); color: #e8c979; }
+.harvestTheme span { padding-inline: clamp(0.25rem, 0.7vw, 0.625rem); color: var(--brand-gold); }
 
 .harvestGallerySection {
   width: 100%;
@@ -359,6 +421,7 @@
 @media (max-width: 639px) {
   .harvestHero { height: clamp(15rem, 68vw, 19rem); min-height: 15rem; }
   .harvestBrandText strong { letter-spacing: 0.02em; }
+  .harvestTitle { font-size: clamp(3.75rem, 17vw, 4.5rem); }
   .harvestUpload { min-height: 2.75rem; padding-inline: 1rem; }
   .harvestTheme { font-size: clamp(0.8125rem, 3.6vw, 1.125rem); }
 }

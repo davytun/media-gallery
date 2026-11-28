@@ -22,6 +22,7 @@ export function HarvestGalleryExperience({
   initialNextCursor: string | null;
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
 
   const openUpload = useCallback(() => setUploadOpen(true), []);
@@ -37,6 +38,7 @@ export function HarvestGalleryExperience({
       <HarvestHero
         uploadsOpen={uploadsOpen}
         uploadOpen={uploadOpen}
+        lightboxOpen={lightboxOpen}
         onUpload={openUpload}
       />
       <section
@@ -49,6 +51,7 @@ export function HarvestGalleryExperience({
           initialNextCursor={initialNextCursor}
           uploadsOpen={uploadsOpen}
           onUpload={uploadsOpen ? openUpload : undefined}
+          onLightboxChange={setLightboxOpen}
           refreshSignal={refreshSignal}
         />
       </section>

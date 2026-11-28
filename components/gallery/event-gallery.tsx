@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Images, Loader2, Upload } from "lucide-react";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
@@ -14,6 +14,7 @@ interface EventGalleryProps {
   initialNextCursor: string | null;
   uploadsOpen: boolean;
   onUpload?: () => void;
+  onLightboxChange?: (open: boolean) => void;
   refreshSignal?: number;
 }
 
@@ -23,6 +24,7 @@ export function EventGallery({
   initialNextCursor,
   uploadsOpen,
   onUpload,
+  onLightboxChange,
   refreshSignal = 0,
 }: EventGalleryProps) {
   const [photos, setPhotos] = useState<PublicPhotoItem[]>(initialPhotos);
@@ -36,6 +38,16 @@ export function EventGallery({
   );
   const [refreshAttempt, setRefreshAttempt] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  function handleOpenLightbox(index: number) {
+    setLightboxIndex(index);
+    onLightboxChange?.(true);
+  }
+
+  const handleCloseLightbox = useCallback(() => {
+    setLightboxIndex(null);
+    onLightboxChange?.(false);
+  }, [onLightboxChange]);
 
   useEffect(() => {
     if (refreshSignal === 0) return;
@@ -178,7 +190,7 @@ export function EventGallery({
           >
             <button
               type="button"
-              onClick={() => setLightboxIndex(index)}
+              onClick={() => handleOpenLightbox(index)}
               aria-label={`Preview ${photo.original_filename}`}
               className={styles.photoPreview}
             >
@@ -231,7 +243,7 @@ export function EventGallery({
         <PhotoLightbox
           photos={photos}
           currentIndex={lightboxIndex}
-          onClose={() => setLightboxIndex(null)}
+          onClose={handleCloseLightbox}
           onChangeIndex={setLightboxIndex}
         />
       )}

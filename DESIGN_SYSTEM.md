@@ -69,16 +69,19 @@ Brand primitives are exact hex values requested by the owner. Do not replace the
 
 Text must meet WCAG AA: 4.5:1 for normal text and 3:1 for large text. Gold on white does not meet normal text contrast. Never use gold for small labels or essential controls. Status information always includes words or icons, not colour alone. Decorative light borders must not carry essential control identification.
 
+Harvest 2026 scopes a warmer gold palette on `.harvestMain`: `--brand-gold: #E6B83F`, `--brand-gold-light: #FFD12B`, `--brand-gold-soft: #D9C18A`, and `--brand-gold-deep: #8A6318`. The light tone is reserved for the large calligraphy title on purple; the deep tone supports short notices on off-white. The base brand tokens remain unchanged for discovery pages.
+
 Public pages deliberately use a light theme. The photo lightbox uses `#170F1D` to let images remain the focus, with white controls. This does not introduce a site-wide dark theme.
 
 ## 5. Typography
 
-Only two public font families:
+The public base uses two families, with one event-specific script:
 
 - **Cormorant Garamond:** headings and the footer's short signature line. Weights 500 and 600, with 600 the heading default. Use upright forms; avoid decorative italics in every heading.
 - **Manrope:** body copy, navigation, buttons, dates, counts, forms and captions. Use 400 for reading, 500 for supporting UI and 600–700 for emphasis. The compact BNJCC wordmark uses 800.
+- **Bellissima:** the approved Harvest 2026 gallery title only, at weight 400 with a script fallback.
 
-Load via `next/font/google` in `components/public-ui.tsx`, with Latin subsets, CSS variables and `display: swap`. Next.js self-hosts the resulting font assets. Georgia and Arial are fallback fonts. Do not apply the new families to the administration dashboard or sign-in page.
+Load the base families via `next/font/google` and Bellissima via `next/font/local` from `public/font/Bellissima.ttf`. Use CSS variables and `display: swap`; Next.js self-hosts the resulting font assets. Georgia, Arial and system script fonts remain fallbacks. Do not apply these families to the administration dashboard or sign-in page.
 
 | Style | Size | Weight / line height |
 | --- | --- | --- |
