@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "status": "awaiting-local-data",
+  "frozenAt": null,
+  "reducedSupportApproved": false,
+  "splitDirectories": {
+    "calibration": "calibration",
+    "holdout": "holdout"
+  },
+  "groups": []
+}

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BNJCC Visual Search POC</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">BNJCC Media Gallery · Phase 2 experiment</p>
+          <h1>Visual Search POC</h1>
+          <p class="subtitle">Local CLIP and DINOv2 embeddings for clothing, objects, and scenes.</p>
+        </div>
+        <span class="badge">127.0.0.1 only</span>
+      </header>
+
+      <div class="notice">
+        Photographs stay on this machine. This demo compares general visual features only;
+        it does not detect faces, identify people, or perform person re-identification.
+      </div>
+
+      <section class="panel" aria-labelledby="index-heading">
+        <div class="section-heading">
+          <div>
+            <p class="step">1</p>
+            <h2 id="index-heading">Index a local folder</h2>
+          </div>
+          <span id="corpus-count" class="muted">No folder indexed</span>
+        </div>
+        <div class="row">
+          <label class="grow model-control">
+            <span>Visual model</span>
+            <select id="model-select">
+              <option value="clip">CLIP baseline</option>
+              <option value="dinov2">DINOv2-small</option>
+            </select>
+          </label>
+          <label class="grow profile-control">
+            <span>Processing</span>
+            <select id="profile-select">
+              <option value="baseline">Baseline</option>
+              <option value="multiview">Multiview 224</option>
+            </select>
+          </label>
+          <label class="grow">
+            <span>Directory path</span>
+            <input id="directory" type="text" placeholder="C:\Photos\test-set" autocomplete="off" />
+          </label>
+          <button id="index-button" type="button">Index photographs</button>
+        </div>
+        <p id="index-status" class="status" role="status"></p>
+      </section>
+
+      <div class="workspace">
+        <section class="panel" aria-labelledby="query-heading">
+          <div class="section-heading">
+            <div>
+              <p class="step">2</p>
+              <h2 id="query-heading">Choose a photograph or region</h2>
+            </div>
+          </div>
+
+          <div class="row">
+            <label class="file-button">
+              Upload query image
+              <input id="query-file" type="file" accept="image/jpeg,image/png,image/webp" />
+            </label>
+            <label class="grow">
+              <span>Or choose an indexed photograph</span>
+              <select id="photo-select"><option value="">Select a photograph</option></select>
+            </label>
+          </div>
+
+          <div id="crop-stage" class="crop-stage" hidden>
+            <img id="query-image" alt="Selected query photograph" />
+            <div id="crop-box" class="crop-box" hidden></div>
+          </div>
+
+          <div class="row compact">
+            <button id="full-image-button" type="button" class="secondary" disabled>
+              Use full image
+            </button>
+            <label class="check">
+              <input id="exclude-source" type="checkbox" checked />
+              Exclude exact source photo
+            </label>
+          </div>
+
+          <p class="hint">
+            Drag across the image to select a region. For accuracy checks, select a clothing,
+            object, or scene area and leave “Exclude exact source photo” enabled.
+          </p>
+          <div class="threshold-control">
+            <label for="threshold">
+              Minimum cosine similarity
+              <output id="threshold-value" for="threshold">0.7000</output>
+            </label>
+            <input id="threshold" type="range" min="0" max="1" step="0.01" value="0.7" />
+            <p id="threshold-source" class="hint">Default threshold</p>
+            <p class="hint">Raw cosine similarity, not confidence or identity. Maximum 10 results.</p>
+          </div>
+          <button id="search-button" type="button" disabled>Find matches (up to 10)</button>
+          <p id="search-status" class="status" role="status"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="results-heading">
+          <div class="section-heading">
+            <div>
+              <p class="step">3</p>
+              <h2 id="results-heading">Visually similar photographs</h2>
+            </div>
+            <span id="result-model-label" class="muted">Raw cosine similarity</span>
+          </div>
+          <div id="results" class="results">
+            <p class="empty">Index a folder, then run a full-image or region search.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel metrics" aria-labelledby="metrics-heading">
+        <div class="section-heading">
+          <div>
+            <p class="step">4</p>
+            <h2 id="metrics-heading">Basic measurements</h2>
+          </div>
+          <span class="muted">Saved in the selected model cache</span>
+        </div>
+        <div id="metrics-grid" class="metrics-grid">
+          <div><span>Model load</span><strong>Not loaded</strong></div>
+          <div><span>Inference p50</span><strong>—</strong></div>
+          <div><span>Index duration</span><strong>—</strong></div>
+          <div><span>Search latency p50</span><strong>—</strong></div>
+          <div><span>Peak sampled RSS</span><strong>—</strong></div>
+          <div><span>Model cache</span><strong>—</strong></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

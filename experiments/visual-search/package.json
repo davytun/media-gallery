@@ -1,0 +1,33 @@
+{
+  "name": "bnjcc-visual-search-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "pnpm build && node dist/server.js",
+    "start": "node dist/server.js",
+    "evaluate": "pnpm build && node evaluation/run.mjs",
+    "validate:dataset": "pnpm build && node evaluation/validate-dataset.mjs",
+    "evaluate:calibration": "pnpm build && node evaluation/run-calibration.mjs",
+    "benchmark:profile": "pnpm build && node evaluation/benchmark-profile.mjs",
+    "evaluate:holdout": "pnpm build && node evaluation/evaluate-holdout.mjs",
+    "compare:phase-2.4": "pnpm build && node evaluation/compare-phase-2.4.mjs",
+    "diagnose:region": "pnpm build && node evaluation/diagnose-region.mjs",
+    "feasibility:native-518": "pnpm build && node evaluation/native-dinov2-518-feasibility.mjs",
+    "test": "pnpm build && node --test tests/api.test.mjs tests/cache.test.mjs tests/dataset.test.mjs tests/images.test.mjs tests/integration.test.mjs tests/models.test.mjs tests/phase-2.4.test.mjs tests/profiles.test.mjs tests/similarity.test.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "5.9.3"
+  }
+}

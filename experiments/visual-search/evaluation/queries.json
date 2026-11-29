@@ -1,0 +1,145 @@
+{
+  "corpusDirectory": "test-images",
+  "expectedFileCount": 36,
+  "expectedUniqueImageCount": 35,
+  "queries": [
+    {
+      "name": "white-full",
+      "type": "clothing",
+      "mode": "full",
+      "source": "image-003.jpg",
+      "relevant": [
+        "image-001.jpg",
+        "image-002.jpg",
+        "image-003.jpg",
+        "image-004.jpg",
+        "image-005.jpg",
+        "WhatsApp Image 2026-11-28 at 5.04.31 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.31 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.31 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM (3).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.33 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.33 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.33 PM.jpeg"
+      ]
+    },
+    {
+      "name": "white-region",
+      "type": "clothing",
+      "mode": "region",
+      "source": "image-003.jpg",
+      "region": { "x": 0.15, "y": 0.35, "width": 0.7, "height": 0.6 },
+      "relevant": [
+        "image-001.jpg",
+        "image-002.jpg",
+        "image-003.jpg",
+        "image-004.jpg",
+        "image-005.jpg",
+        "WhatsApp Image 2026-11-28 at 5.04.31 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.31 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.31 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM (3).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.32 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.33 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.33 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.04.33 PM.jpeg"
+      ]
+    },
+    {
+      "name": "black-full",
+      "type": "clothing",
+      "mode": "full",
+      "source": "image-006.jpg",
+      "relevant": ["image-006.jpg", "image-010.png", "image-013.png", "image-015.png"]
+    },
+    {
+      "name": "black-region",
+      "type": "clothing",
+      "mode": "region",
+      "source": "image-006.jpg",
+      "region": { "x": 0.15, "y": 0.3, "width": 0.7, "height": 0.65 },
+      "relevant": ["image-006.jpg", "image-010.png", "image-013.png", "image-015.png"]
+    },
+    {
+      "name": "blue-pattern-region",
+      "type": "clothing",
+      "mode": "region",
+      "source": "image-011.png",
+      "region": { "x": 0.12, "y": 0.4, "width": 0.76, "height": 0.55 },
+      "relevant": ["image-009.png", "image-011.png", "image-016.jpg"]
+    },
+    {
+      "name": "scrubs-region",
+      "type": "clothing",
+      "mode": "region",
+      "source": "WhatsApp Image 2026-11-28 at 5.19.52 PM.jpeg",
+      "region": { "x": 0.08, "y": 0.3, "width": 0.84, "height": 0.65 },
+      "relevant": [
+        "WhatsApp Image 2026-11-28 at 5.19.52 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.54 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.54 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM.jpeg"
+      ]
+    },
+    {
+      "name": "phone-6-region",
+      "type": "object",
+      "mode": "region",
+      "source": "image-006.jpg",
+      "region": { "x": 0.55, "y": 0.6, "width": 0.22, "height": 0.2 },
+      "relevant": ["image-006.jpg", "image-013.png"]
+    },
+    {
+      "name": "phone-13-region",
+      "type": "object",
+      "mode": "region",
+      "source": "image-013.png",
+      "region": { "x": 0.5, "y": 0.32, "width": 0.3, "height": 0.26 },
+      "relevant": ["image-006.jpg", "image-013.png"]
+    },
+    {
+      "name": "indoor-group-full",
+      "type": "scene",
+      "mode": "full",
+      "source": "WhatsApp Image 2026-11-28 at 5.19.54 PM (1).jpeg",
+      "relevant": [
+        "image-018.png",
+        "WhatsApp Image 2026-11-28 at 5.19.54 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.54 PM.jpeg"
+      ]
+    },
+    {
+      "name": "outdoor-group-full",
+      "type": "scene",
+      "mode": "full",
+      "source": "WhatsApp Image 2026-11-28 at 5.19.55 PM (1).jpeg",
+      "relevant": [
+        "image-019.png",
+        "image-020.png",
+        "WhatsApp Image 2026-11-28 at 5.19.52 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM.jpeg"
+      ]
+    },
+    {
+      "name": "outdoor-street-full",
+      "type": "scene",
+      "mode": "full",
+      "source": "WhatsApp Image 2026-11-28 at 5.19.52 PM.jpeg",
+      "relevant": [
+        "WhatsApp Image 2026-11-28 at 5.19.52 PM.jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM (1).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM (2).jpeg",
+        "WhatsApp Image 2026-11-28 at 5.19.55 PM.jpeg"
+      ]
+    }
+  ]
+}
