@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --experimental-strip-types --experimental-loader ./tests/helpers/loader.mjs --test tests/phase2-validation.test.mts tests/phase2-domain.test.mts",
     "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {

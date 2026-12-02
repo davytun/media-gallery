@@ -283,6 +283,8 @@ export async function completeUpload(params: {
         thumbnail_key = ${keys.thumbnail},
         width = ${processed.width},
         height = ${processed.height},
+        captured_at = ${processed.capturedAt}::timestamp,
+        capture_time_source = ${processed.captureTimeSource},
         file_size = ${contentLength},
         staging_key = NULL,
         status = 'approved',

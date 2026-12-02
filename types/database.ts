@@ -7,6 +7,19 @@ export type PhotoStatus =
   | "suspended"
   | "failed";
 
+export type CaptureTimeSource = "exif" | "manual" | "unknown";
+
+export interface AlbumRow {
+  id: string;
+  event_id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface EventRow {
   id: string;
   name: string;
@@ -33,6 +46,10 @@ export interface PhotoRow {
   file_size: string | number;
   width: number | null;
   height: number | null;
+  album_id: string | null;
+  /** Wall-clock capture time in `YYYY-MM-DDTHH:mm:ss` form, or null when unknown. */
+  captured_at: string | null;
+  capture_time_source: CaptureTimeSource;
   status: PhotoStatus;
   uploaded_by: string | null;
   consent_at: string | null;

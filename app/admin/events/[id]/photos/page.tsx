@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Settings } from "lucide-react";
-import { AdminPhotoManager } from "@/components/admin/admin-photo-manager";
+import { AdminMediaManager } from "@/components/admin/admin-media-manager";
 import { AdminAuthGate } from "@/components/admin/admin-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { AppError } from "@/lib/errors";
 import { uuidSchema } from "@/lib/validation";
+import { listEventAlbums } from "@/services/albums";
 import { getAdminEventById } from "@/services/events";
 import { getAdminEventPhotos } from "@/services/photos";
 
@@ -37,6 +38,7 @@ async function AdminEventPhotosContent({
     eventId: event.id,
     limit: 24,
   });
+  const albums = await listEventAlbums(event.id);
 
   return (
     <AdminAuthGate>
@@ -53,8 +55,8 @@ async function AdminEventPhotosContent({
             Photographs — {event.name}
           </h1>
           <p className="text-xs text-muted-foreground">
-            Manage published photographs, suspend or restore items, set the
-            event cover, or upload directly.
+            Manage activity albums, assign photographs, correct capture times,
+            suspend or restore items, set the event cover, or upload directly.
           </p>
         </div>
 
@@ -67,13 +69,14 @@ async function AdminEventPhotosContent({
         </Link>
       </div>
 
-      <AdminPhotoManager
+      <AdminMediaManager
         eventId={event.id}
         eventSlug={event.slug}
         eventName={event.name}
         initialCoverPhotoId={event.cover_photo_id}
         initialPhotos={initialPhotos.items}
         initialNextCursor={initialPhotos.nextCursor}
+        initialAlbums={albums}
       />
     </AdminAuthGate>
   );

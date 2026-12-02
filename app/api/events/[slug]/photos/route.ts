@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AppError, errorResponse } from "@/lib/errors";
-import { slugSchema, UPLOAD_LIMITS } from "@/lib/validation";
+import {
+  publicPhotoFilterSchema,
+  slugSchema,
+  UPLOAD_LIMITS,
+} from "@/lib/validation";
 import { getApprovedEventPhotos } from "@/services/photos";
 
 export async function GET(
@@ -25,10 +29,24 @@ export async function GET(
       throw new AppError("Invalid limit parameter", 400);
     }
 
+    const parsedFilters = publicPhotoFilterSchema.safeParse({
+      album: searchParams.get("album") || undefined,
+      capturedFrom: searchParams.get("capturedFrom") || undefined,
+      capturedTo: searchParams.get("capturedTo") || undefined,
+    });
+
+    if (!parsedFilters.success) {
+      throw new AppError(
+        parsedFilters.error.issues[0]?.message ?? "Invalid photo filters",
+        400
+      );
+    }
+
     const result = await getApprovedEventPhotos({
       slug: parsedSlug.data,
       cursor,
       limit,
+      ...parsedFilters.data,
     });
 
     return NextResponse.json(result);

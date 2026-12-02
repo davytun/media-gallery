@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CalendarClock,
   EyeOff,
+  FolderPlus,
   Image as ImageIcon,
   Loader2,
   RotateCcw,
@@ -13,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PhotoUploader } from "@/components/upload/photo-uploader";
+import type { EventAlbumSummary } from "@/services/albums";
 import type { AdminPhotoItem } from "@/services/photos";
 import type { PhotoStatus } from "@/types/database";
 
@@ -32,6 +35,8 @@ export function AdminPhotoManager({
   initialCoverPhotoId,
   initialPhotos,
   initialNextCursor,
+  albums,
+  onAlbumsChange,
 }: {
   eventId: string;
   eventSlug: string;
@@ -39,6 +44,8 @@ export function AdminPhotoManager({
   initialCoverPhotoId: string | null;
   initialPhotos: AdminPhotoItem[];
   initialNextCursor: string | null;
+  albums: EventAlbumSummary[];
+  onAlbumsChange: (albums: EventAlbumSummary[]) => void;
 }) {
   const router = useRouter();
   const [photos, setPhotos] = useState<AdminPhotoItem[]>(initialPhotos);
@@ -50,6 +57,8 @@ export function AdminPhotoManager({
     initialCoverPhotoId
   );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedAlbumId, setSelectedAlbumId] = useState("");
+  const [captureTime, setCaptureTime] = useState("");
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -101,13 +110,27 @@ export function AdminPhotoManager({
     void fetchPhotos(next, null);
   }
 
+  async function refreshAlbums() {
+    const res = await fetch(`/api/admin/events/${eventId}/albums`);
+    const data = (await res.json().catch(() => null)) as {
+      albums?: EventAlbumSummary[];
+    } | null;
+    if (res.ok && data?.albums) {
+      onAlbumsChange(data.albums);
+    }
+  }
+
   function toggleSelect(id: string) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+
+    setSelectedIds(next);
+
+    if (next.size === 1) {
+      const only = photos.find((photo) => photo.id === Array.from(next)[0]);
+      setCaptureTime(only?.captured_at ? only.captured_at.slice(0, 16) : "");
+    }
   }
 
   function selectAllLoaded() {
@@ -161,6 +184,7 @@ export function AdminPhotoManager({
             : `${action === "suspend" ? "Suspended" : "Restored"} ${count} photograph(s).`,
       });
       await fetchPhotos(statusFilter, null);
+      await refreshAlbums();
       router.refresh();
     } catch (err) {
       setFeedback({
@@ -211,7 +235,111 @@ export function AdminPhotoManager({
     }
   }
 
+  async function handleAssignAlbum(albumId: string | null) {
+    const photoIds = Array.from(selectedIds);
+    if (photoIds.length === 0 || actionBusy) return;
+
+    setActionBusy(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch("/api/admin/photos/album", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, photoIds, albumId }),
+      });
+
+      const data = (await res.json().catch(() => null)) as {
+        updatedCount?: number;
+        error?: string;
+      } | null;
+
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to update album assignment");
+      }
+
+      setFeedback({
+        type: "success",
+        text:
+          albumId === null
+            ? `Removed ${data?.updatedCount ?? 0} photograph(s) from their album.`
+            : `Assigned ${data?.updatedCount ?? 0} photograph(s) to the album.`,
+      });
+      setSelectedIds(new Set());
+      await fetchPhotos(statusFilter, null);
+      await refreshAlbums();
+      router.refresh();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Failed to update album assignment",
+      });
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleCaptureTime(clear: boolean) {
+    const photoIds = Array.from(selectedIds);
+    if (photoIds.length === 0 || actionBusy) return;
+    if (!clear && !captureTime) {
+      setFeedback({
+        type: "error",
+        text: "Choose a capture time before applying.",
+      });
+      return;
+    }
+
+    setActionBusy(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch("/api/admin/photos/capture-time", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventId,
+          photoIds,
+          capturedAt: clear ? null : captureTime,
+        }),
+      });
+
+      const data = (await res.json().catch(() => null)) as {
+        updatedCount?: number;
+        error?: string;
+      } | null;
+
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to update capture time");
+      }
+
+      setFeedback({
+        type: "success",
+        text: clear
+          ? `Cleared capture time for ${data?.updatedCount ?? 0} photograph(s).`
+          : `Updated capture time for ${data?.updatedCount ?? 0} photograph(s).`,
+      });
+      setCaptureTime("");
+      setSelectedIds(new Set());
+      await fetchPhotos(statusFilter, null);
+      router.refresh();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "Failed to update capture time",
+      });
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   const selectedArray = Array.from(selectedIds);
+  const albumsById = new Map(albums.map((album) => [album.id, album]));
+  const activeAlbumId = albumsById.has(selectedAlbumId) ? selectedAlbumId : "";
   const singleSelectedPhoto =
     selectedArray.length === 1
       ? photos.find((p) => p.id === selectedArray[0]) ?? null
@@ -355,6 +483,84 @@ export function AdminPhotoManager({
         </div>
       </div>
 
+      <div className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Album assignment
+            <select
+              value={activeAlbumId}
+              onChange={(e) => setSelectedAlbumId(e.target.value)}
+              className="h-9 min-w-40 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">Choose an album…</option>
+              {albums.map((album) => (
+                <option key={album.id} value={album.id}>
+                  {album.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={selectedIds.size === 0 || actionBusy || !activeAlbumId}
+            onClick={() => void handleAssignAlbum(activeAlbumId)}
+          >
+            <FolderPlus className="mr-1 h-4 w-4" />
+            Assign
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={selectedIds.size === 0 || actionBusy}
+            onClick={() => void handleAssignAlbum(null)}
+          >
+            Remove from album
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Capture time (wall clock)
+            <input
+              type="datetime-local"
+              value={captureTime}
+              onChange={(e) => setCaptureTime(e.target.value)}
+              className="h-9 rounded-md border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </label>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={selectedIds.size === 0 || actionBusy || !captureTime}
+            onClick={() => void handleCaptureTime(false)}
+          >
+            <CalendarClock className="mr-1 h-4 w-4" />
+            Set
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={selectedIds.size === 0 || actionBusy}
+            onClick={() => void handleCaptureTime(true)}
+          >
+            Clear
+          </Button>
+          {singleSelectedPhoto && (
+            <span className="pb-1.5 text-[11px] text-muted-foreground">
+              Current:{" "}
+              {singleSelectedPhoto.captured_at
+                ? singleSelectedPhoto.captured_at.replace("T", " ").slice(0, 16)
+                : "unknown"}
+            </span>
+          )}
+        </div>
+      </div>
+
       {loading && photos.length === 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {Array.from({ length: 12 }).map((_, i) => (
@@ -420,6 +626,19 @@ export function AdminPhotoManager({
                       Reported ({photo.report_count})
                     </span>
                   )}
+                </div>
+
+                <div className="flex flex-col gap-0.5 px-2 pt-1.5 text-[10px] text-muted-foreground">
+                  <span className="truncate">
+                    {photo.album_id && albumsById.has(photo.album_id)
+                      ? albumsById.get(photo.album_id)?.name
+                      : "Unassigned"}
+                  </span>
+                  <span className="truncate">
+                    {photo.captured_at
+                      ? photo.captured_at.replace("T", " ").slice(0, 16)
+                      : "No capture time"}
+                  </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-1 px-2 py-1.5 text-[11px]">

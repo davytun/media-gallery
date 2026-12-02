@@ -1,8 +1,13 @@
 import { getSql } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { createPresignedReadUrl, deleteR2Object } from "@/lib/r2";
-import { UPLOAD_LIMITS } from "@/lib/validation";
-import type { PhotoRow, PhotoStatus } from "@/types/database";
+import { UPLOAD_LIMITS, manualCaptureTimeSchema } from "@/lib/validation";
+import { findEventAlbumBySlug } from "@/services/albums";
+import type {
+  CaptureTimeSource,
+  PhotoRow,
+  PhotoStatus,
+} from "@/types/database";
 
 interface PhotoCursor {
   createdAt: string;
@@ -27,12 +32,23 @@ function decodeCursor(raw: string): PhotoCursor {
   }
 }
 
+type PhotoRowWithCaptureText = PhotoRow & {
+  captured_at_text: string | null;
+};
+
+function toWallClock(value: string | null): string | null {
+  return value ? value.replace(" ", "T") : null;
+}
+
 export interface PublicPhotoItem {
   id: string;
   event_id: string;
   original_filename: string;
   width: number | null;
   height: number | null;
+  album_id: string | null;
+  captured_at: string | null;
+  capture_time_source: CaptureTimeSource;
   created_at: string;
   thumbnail_url: string;
   preview_url: string;
@@ -47,6 +63,9 @@ export async function getApprovedEventPhotos(params: {
   slug: string;
   cursor?: string | null;
   limit?: number;
+  album?: string | null;
+  capturedFrom?: string | null;
+  capturedTo?: string | null;
 }): Promise<{ items: PublicPhotoItem[]; nextCursor: string | null }> {
   const sql = getSql();
   const limit = Math.min(
@@ -63,33 +82,49 @@ export async function getApprovedEventPhotos(params: {
     throw new AppError("Event not found", 404);
   }
 
+  const album = params.album
+    ? await findEventAlbumBySlug(event.id, params.album)
+    : null;
+  if (params.album && !album) {
+    return { items: [], nextCursor: null };
+  }
+
+  const albumId = album?.id ?? null;
+  const capturedFrom = params.capturedFrom ?? null;
+  const capturedTo = params.capturedTo ?? null;
   const cursor = params.cursor ? decodeCursor(params.cursor) : null;
   const queryLimit = limit + 1;
 
   const rows = (
     cursor
       ? await sql`
-          SELECT *
+          SELECT *, captured_at::text AS captured_at_text
           FROM photos
           WHERE event_id = ${event.id}
             AND status = 'approved'
             AND thumbnail_key IS NOT NULL
             AND preview_key IS NOT NULL
+            AND (${albumId}::uuid IS NULL OR album_id = ${albumId}::uuid)
+            AND (${capturedFrom}::timestamp IS NULL OR captured_at >= ${capturedFrom}::timestamp)
+            AND (${capturedTo}::timestamp IS NULL OR captured_at <= ${capturedTo}::timestamp)
             AND (created_at, id) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)
           ORDER BY created_at DESC, id DESC
           LIMIT ${queryLimit}
         `
       : await sql`
-          SELECT *
+          SELECT *, captured_at::text AS captured_at_text
           FROM photos
           WHERE event_id = ${event.id}
             AND status = 'approved'
             AND thumbnail_key IS NOT NULL
             AND preview_key IS NOT NULL
+            AND (${albumId}::uuid IS NULL OR album_id = ${albumId}::uuid)
+            AND (${capturedFrom}::timestamp IS NULL OR captured_at >= ${capturedFrom}::timestamp)
+            AND (${capturedTo}::timestamp IS NULL OR captured_at <= ${capturedTo}::timestamp)
           ORDER BY created_at DESC, id DESC
           LIMIT ${queryLimit}
         `
-  ) as PhotoRow[];
+  ) as PhotoRowWithCaptureText[];
 
   const hasMore = rows.length > limit;
   const pageRows = hasMore ? rows.slice(0, limit) : rows;
@@ -107,6 +142,9 @@ export async function getApprovedEventPhotos(params: {
         original_filename: row.original_filename,
         width: row.width,
         height: row.height,
+        album_id: row.album_id,
+        captured_at: toWallClock(row.captured_at_text),
+        capture_time_source: row.capture_time_source,
         created_at: row.created_at,
         thumbnail_url,
         preview_url,
@@ -150,7 +188,7 @@ export async function getAdminEventPhotos(params: {
   const rows = (
     cursor
       ? await sql`
-          SELECT *
+          SELECT *, captured_at::text AS captured_at_text
           FROM photos
           WHERE event_id = ${params.eventId}
             AND (${statusFilter}::text IS NULL OR status = ${statusFilter})
@@ -159,28 +197,32 @@ export async function getAdminEventPhotos(params: {
           LIMIT ${queryLimit}
         `
       : await sql`
-          SELECT *
+          SELECT *, captured_at::text AS captured_at_text
           FROM photos
           WHERE event_id = ${params.eventId}
             AND (${statusFilter}::text IS NULL OR status = ${statusFilter})
           ORDER BY created_at DESC, id DESC
           LIMIT ${queryLimit}
         `
-  ) as PhotoRow[];
+  ) as PhotoRowWithCaptureText[];
 
   const hasMore = rows.length > limit;
   const pageRows = hasMore ? rows.slice(0, limit) : rows;
 
   const items = await Promise.all(
-    pageRows.map(async (row) => ({
-      ...row,
-      thumbnail_url: row.thumbnail_key
-        ? await createPresignedReadUrl({ key: row.thumbnail_key })
-        : null,
-      preview_url: row.preview_key
-        ? await createPresignedReadUrl({ key: row.preview_key })
-        : null,
-    }))
+    pageRows.map(async (row) => {
+      const { captured_at_text, ...photo } = row;
+      return {
+        ...photo,
+        captured_at: toWallClock(captured_at_text),
+        thumbnail_url: row.thumbnail_key
+          ? await createPresignedReadUrl({ key: row.thumbnail_key })
+          : null,
+        preview_url: row.preview_key
+          ? await createPresignedReadUrl({ key: row.preview_key })
+          : null,
+      };
+    })
   );
 
   const lastRow = pageRows[pageRows.length - 1];
@@ -219,6 +261,57 @@ export async function getAdminStats() {
       failed_photos: 0,
     }
   );
+}
+
+export async function setPhotosCaptureTime(params: {
+  eventId: string;
+  photoIds: string[];
+  capturedAt: string | null;
+}): Promise<number> {
+  const sql = getSql();
+  const photoIds = [...new Set(params.photoIds)];
+
+  if (photoIds.length === 0) {
+    return 0;
+  }
+
+  let capturedAt: string | null = null;
+  if (params.capturedAt !== null) {
+    const parsed = manualCaptureTimeSchema.safeParse(params.capturedAt);
+    if (!parsed.success) {
+      throw new AppError(
+        parsed.error.issues[0]?.message ??
+          "Capture time must be a valid wall-clock date-time",
+        400
+      );
+    }
+    capturedAt = parsed.data;
+  }
+
+  const matching = (await sql`
+    SELECT id FROM photos
+    WHERE id = ANY(${photoIds}::uuid[])
+      AND event_id = ${params.eventId}
+  `) as Array<{ id: string }>;
+
+  if (matching.length !== photoIds.length) {
+    throw new AppError(
+      "One or more photographs do not belong to this event",
+      400
+    );
+  }
+
+  const rows = (await sql`
+    UPDATE photos
+    SET
+      captured_at = ${capturedAt}::timestamp,
+      capture_time_source = ${capturedAt === null ? "unknown" : "manual"}
+    WHERE id = ANY(${photoIds}::uuid[])
+      AND event_id = ${params.eventId}
+    RETURNING id
+  `) as Array<{ id: string }>;
+
+  return rows.length;
 }
 
 export async function suspendPhotos(photoIds: string[]): Promise<number> {

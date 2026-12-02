@@ -1,4 +1,6 @@
 import sharp from "sharp";
+import { extractCaptureTimeFromExif } from "@/lib/exif";
+import type { CaptureTimeSource } from "@/types/database";
 
 const MAX_INPUT_PIXELS = 100_000_000; // 100 MP safety cap against decompression bombs
 const PREVIEW_MAX_DIMENSION = 1600;
@@ -10,6 +12,9 @@ export interface ProcessedImageResult {
   thumbnail: Buffer;
   width: number;
   height: number;
+  /** Wall-clock EXIF capture time, or null when the source has none. */
+  capturedAt: string | null;
+  captureTimeSource: CaptureTimeSource;
 }
 
 export async function processUploadedImage(
@@ -29,6 +34,10 @@ export async function processUploadedImage(
   const isRotated = metadata.orientation !== undefined && metadata.orientation >= 5;
   const width = isRotated ? metadata.height : metadata.width;
   const height = isRotated ? metadata.width : metadata.height;
+
+  // Read capture time before generating variants. The variants do not call
+  // withMetadata, so EXIF metadata (including GPS) remains stripped.
+  const capturedAt = extractCaptureTimeFromExif(metadata.exif);
 
   const [highQuality, preview, thumbnail] = await Promise.all([
     base
@@ -63,6 +72,8 @@ export async function processUploadedImage(
     thumbnail,
     width,
     height,
+    capturedAt,
+    captureTimeSource: capturedAt ? "exif" : "unknown",
   };
 }
 
