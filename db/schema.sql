@@ -159,6 +159,14 @@ CREATE INDEX IF NOT EXISTS idx_photos_album_id
 CREATE INDEX IF NOT EXISTS idx_photos_event_captured_at
   ON photos (event_id, captured_at);
 
+-- Covers filtered pagination by album: album_id + status + created_at cursor
+CREATE INDEX IF NOT EXISTS idx_photos_album_status_created
+  ON photos (album_id, status, created_at DESC);
+
+-- Covers upload rate-limit query: count recent uploads by uploaded_by per event
+CREATE INDEX IF NOT EXISTS idx_photos_event_uploaded_by_created
+  ON photos (event_id, uploaded_by, created_at DESC);
+
 CREATE INDEX IF NOT EXISTS idx_albums_event_sort
   ON albums (event_id, sort_order, name);
 

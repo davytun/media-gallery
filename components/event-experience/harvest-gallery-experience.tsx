@@ -5,6 +5,7 @@ import { EventGallery } from "@/components/gallery/event-gallery";
 import { HarvestHero } from "@/components/event-experience/harvest-hero";
 import { PhotoUploadSheet } from "@/components/upload/photo-upload-sheet";
 import type { UploadBatchResult } from "@/components/upload/photo-uploader";
+import type { AlbumFilterItem } from "@/services/albums";
 import type { PublicPhotoItem } from "@/services/photos";
 import styles from "@/components/public-ui.module.css";
 
@@ -14,12 +15,14 @@ export function HarvestGalleryExperience({
   uploadsOpen,
   initialPhotos,
   initialNextCursor,
+  albums = [],
 }: {
   slug: string;
   eventName: string;
   uploadsOpen: boolean;
   initialPhotos: PublicPhotoItem[];
   initialNextCursor: string | null;
+  albums?: AlbumFilterItem[];
 }) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -50,6 +53,7 @@ export function HarvestGalleryExperience({
           initialPhotos={initialPhotos}
           initialNextCursor={initialNextCursor}
           uploadsOpen={uploadsOpen}
+          albums={albums}
           onUpload={uploadsOpen ? openUpload : undefined}
           onLightboxChange={setLightboxOpen}
           refreshSignal={refreshSignal}

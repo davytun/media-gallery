@@ -9,6 +9,7 @@ import { ShareButton } from "@/components/gallery/share-button";
 import { formatEventDate } from "@/components/public-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { AppError } from "@/lib/errors";
+import { listEventAlbums } from "@/services/albums";
 import { getPublishedEventBySlug } from "@/services/events";
 import { getApprovedEventPhotos } from "@/services/photos";
 import styles from "@/components/public-ui.module.css";
@@ -30,10 +31,21 @@ async function EventGalleryContent({
     throw err;
   }
 
-  const initialGallery = await getApprovedEventPhotos({
-    slug,
-    limit: 24,
-  });
+  const [initialGallery, allAlbums] = await Promise.all([
+    getApprovedEventPhotos({ slug, limit: 24 }),
+    listEventAlbums(event.id).catch(() => []),
+  ]);
+
+  // Only surface albums that have at least one approved photo
+  const albums = allAlbums
+    .filter((a) => a.approved_photo_count > 0)
+    .map(({ id, name, slug: albumSlug, approved_photo_count }) => ({
+      id,
+      name,
+      slug: albumSlug,
+      approved_photo_count,
+    }));
+
   const coverUrl = event.cover_url ?? initialGallery.items[0]?.preview_url;
 
   if (getEventTheme(slug).id === "harvest-2026") {
@@ -45,6 +57,7 @@ async function EventGalleryContent({
           uploadsOpen={event.uploads_open}
           initialPhotos={initialGallery.items}
           initialNextCursor={initialGallery.nextCursor}
+          albums={albums}
         />
       </main>
     );
@@ -114,6 +127,7 @@ async function EventGalleryContent({
           initialPhotos={initialGallery.items}
           initialNextCursor={initialGallery.nextCursor}
           uploadsOpen={event.uploads_open}
+          albums={albums}
         />
       </section>
     </main>

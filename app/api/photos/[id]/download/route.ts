@@ -22,7 +22,10 @@ export async function GET(
       return NextResponse.json({ downloadUrl, filename });
     }
 
-    return NextResponse.redirect(downloadUrl, { status: 302 });
+    return NextResponse.redirect(downloadUrl, {
+      status: 302,
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (err) {
     return errorResponse(err);
   }

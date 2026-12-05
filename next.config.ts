@@ -1,5 +1,55 @@
 import type { NextConfig } from "next";
 
+// ---------------------------------------------------------------------------
+// Content-Security-Policy
+//
+// Sources that require env-specific hostnames:
+//   • R2 — images are served as presigned URLs from the R2 bucket endpoint.
+//     Falls back to a wildcard so local dev without credentials still works.
+//   • Clerk — sign-in component embeds a hosted iframe and makes API calls.
+//     The standard Clerk accounts subdomain covers all Clerk-managed projects.
+//
+// 'unsafe-inline' in script-src is required by Next.js hydration (inline
+// bootstrap scripts).  Eliminating it would require nonce-based CSP and is a
+// larger refactor tracked as a future hardening item.
+//
+// 'unsafe-eval' is intentionally omitted: Clerk's SDK and the production
+// Next.js bundle do not need it.  If a future dependency requires it, add it
+// only in development (NODE_ENV !== 'production').
+// ---------------------------------------------------------------------------
+const r2AccountId = process.env.R2_ACCOUNT_ID;
+const r2Origin = r2AccountId
+  ? `https://${r2AccountId}.r2.cloudflarestorage.com`
+  : "https://*.r2.cloudflarestorage.com";
+
+const cspDirectives = [
+  "default-src 'self'",
+  // Next.js needs unsafe-inline for its inline bootstrap scripts.
+  // Clerk SDK is bundled; no external script-src host needed beyond Clerk's
+  // accounts domain for the hosted sign-in widget.
+  `script-src 'self' 'unsafe-inline' https://*.clerk.accounts.dev https://accounts.clerk.dev`,
+  "style-src 'self' 'unsafe-inline'",
+  // Geist/Geist Mono are self-hosted via next/font — no external font CDN.
+  "font-src 'self'",
+  // Presigned R2 URLs are used for thumbnails, previews, and downloads.
+  // Clerk avatars come from img.clerk.com.
+  `img-src 'self' data: blob: ${r2Origin} https://img.clerk.com`,
+  // connect-src covers: API fetches ('self'), presigned R2 PUT/GET for uploads
+  // and downloads, and Clerk's authentication API.
+  `connect-src 'self' ${r2Origin} https://*.clerk.accounts.dev https://accounts.clerk.dev`,
+  // frame-src covers Clerk's hosted sign-in iframe.
+  "frame-src https://*.clerk.accounts.dev https://accounts.clerk.dev",
+  // worker-src: blob: is included for any service-worker registrations.
+  "worker-src 'self' blob:",
+  // Restrict form submissions and base tag manipulation.
+  "form-action 'self'",
+  "base-uri 'self'",
+  // No plug-ins (Flash etc.) needed.
+  "object-src 'none'",
+].join("; ");
+
+const isProduction = process.env.NODE_ENV === "production";
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.177"],
   cacheComponents: true,
@@ -17,6 +67,35 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          // Prevent MIME-type sniffing attacks.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Deny embedding this site in a cross-origin frame (clickjacking).
+          // SAMEORIGIN (not DENY) is used so any same-domain iframe use is
+          // preserved; Clerk's sign-in component iframes its own domain, not ours.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Send origin+path on same-origin, origin-only on cross-origin,
+          // and nothing when downgrading from HTTPS → HTTP.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // HSTS is only sent over HTTPS; guarded to production so local HTTP
+          // dev is not permanently upgraded in the browser's HSTS store.
+          ...(isProduction
+            ? [
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=31536000; includeSubDomains",
+                },
+              ]
+            : []),
+          { key: "Content-Security-Policy", value: cspDirectives },
+        ],
+      },
+    ];
   },
 };
 

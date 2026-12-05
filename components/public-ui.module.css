@@ -290,6 +290,116 @@
   .reportForm { padding: 1rem; }
 }
 
+/* ── Gallery filter bar ─────────────────────────────────────── */
+.filterBar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.albumPills {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.albumPills::-webkit-scrollbar { height: 4px; }
+.albumPills::-webkit-scrollbar-track { background: transparent; }
+.albumPills::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.albumPill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.albumPill:hover { border-color: var(--brand-purple); background: var(--secondary); }
+.albumPill:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.albumPillActive { border-color: var(--brand-purple); background: var(--brand-purple); color: #fff; font-weight: 600; }
+.albumPillActive:hover { background: #450a68; border-color: #450a68; }
+
+.dateFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.dateLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.dateLabelText {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dateInput {
+  flex: none;
+  width: 9.5rem;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 150ms var(--ease-out);
+}
+
+.dateInput:focus { border-color: var(--brand-secondary); outline: 2px solid var(--brand-secondary); outline-offset: 2px; }
+
+.filterClear {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-height: 2rem;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.filterClear:hover { border-color: var(--brand-purple); color: var(--brand-purple); }
+.filterClear:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.dateHint {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
 @keyframes breathe { 50% { opacity: 0.5; } }
 @media (hover: hover) {
   .album:hover .albumImage img { transform: scale(1.025); }

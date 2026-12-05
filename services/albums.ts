@@ -8,6 +8,12 @@ export interface EventAlbumSummary extends AlbumRow {
   approved_photo_count: number;
 }
 
+/** Minimal album shape forwarded to the public gallery filter bar. */
+export type AlbumFilterItem = Pick<
+  EventAlbumSummary,
+  "id" | "name" | "slug" | "approved_photo_count"
+>;
+
 function isUniqueViolation(err: unknown): boolean {
   return (
     typeof err === "object" &&
@@ -225,27 +231,40 @@ export async function reorderEventAlbums(
   albumIds: string[]
 ): Promise<EventAlbumSummary[]> {
   const sql = getSql();
-  const uniqueIds = [...new Set(albumIds)];
 
+  const uniqueIds = [...new Set(albumIds)];
   if (uniqueIds.length !== albumIds.length) {
     throw new AppError("Album reorder list contains duplicates", 400);
   }
 
   await assertEventExists(eventId);
 
+  // Fetch every album that belongs to this event (not filtered by submitted IDs)
   const existing = (await sql`
     SELECT id FROM albums
     WHERE event_id = ${eventId}
-      AND id = ANY(${uniqueIds}::uuid[])
   `) as Array<{ id: string }>;
 
-  if (existing.length !== uniqueIds.length) {
+  const existingSet = new Set(existing.map((r) => r.id));
+
+  // Reject IDs that don't belong to this event (unknown or cross-event)
+  const unknownIds = uniqueIds.filter((id) => !existingSet.has(id));
+  if (unknownIds.length > 0) {
     throw new AppError(
-      "One or more albums do not belong to this event",
+      "One or more album IDs do not belong to this event",
       400
     );
   }
 
+  // Require that every album for the event is included exactly once
+  if (uniqueIds.length !== existingSet.size) {
+    throw new AppError(
+      "Album reorder list must include every album for this event exactly once",
+      400
+    );
+  }
+
+  // Single UPDATE statement — atomic: all sort_orders change together or not at all
   await sql`
     UPDATE albums AS a
     SET sort_order = ordered.position - 1

@@ -16,11 +16,16 @@ import { isEventUploadsOpen } from "@/services/events";
 import type { EventRow, PhotoRow } from "@/types/database";
 
 function getUploadTokenSecret(): string {
-  return (
+  const secret =
+    process.env.UPLOAD_TOKEN_SECRET ||
     process.env.CLERK_SECRET_KEY ||
-    process.env.DATABASE_URL ||
-    "bnjcc-upload-fallback"
-  );
+    process.env.DATABASE_URL;
+  if (!secret) {
+    throw new Error(
+      "Upload token secret is not configured. Set UPLOAD_TOKEN_SECRET in environment variables."
+    );
+  }
+  return secret;
 }
 
 function signUploadToken(photoId: string, stagingKey: string): string {
@@ -58,6 +63,10 @@ export async function initializeUploads(params: {
   isAdmin: boolean;
   userId: string | null;
 }): Promise<InitializedUploadItem[]> {
+  // Validate that the signing key is present before any database writes.
+  // Throws with a clear configuration message; the secret value is never included.
+  getUploadTokenSecret();
+
   const sql = getSql();
   const eventRows = (await sql`
     SELECT * FROM events WHERE slug = ${params.slug} LIMIT 1
@@ -230,6 +239,19 @@ export async function completeUpload(params: {
   }
 
   // Atomically claim the record for processing to prevent duplicate concurrent work.
+  //
+  // STALE-PROCESSING RISK: if the server process or the R2/Sharp pipeline crashes
+  // after this UPDATE but before the final UPDATE to 'approved' or 'failed', the
+  // photo remains in 'processing' indefinitely.  The admin photo list exposes these
+  // records for manual intervention.
+  //
+  // RECOMMENDED FUTURE RECOVERY: a scheduled job (e.g. pg_cron or an external cron
+  // that calls a new /api/admin/photos/recover endpoint) should:
+  //   1. SELECT photos WHERE status = 'processing' AND updated_at < NOW() - INTERVAL '10 minutes'
+  //   2. UPDATE them back to 'failed'
+  // That lets operators re-trigger processing via the admin UI without manual DB access.
+  // The job requires no new schema columns — updated_at is already maintained by the
+  // trg_photos_updated_at trigger.
   const claimedRows = (await sql`
     UPDATE photos
     SET status = 'processing'
