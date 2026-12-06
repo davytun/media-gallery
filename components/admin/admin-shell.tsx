@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
-import { ArrowUpRight, Shield } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { getAdminSession } from "@/lib/auth";
 
 export async function AdminAuthGate({
@@ -43,7 +43,8 @@ export async function AdminAuthGate({
               href="/admin"
               className="flex items-center gap-2 text-sm font-semibold tracking-tight"
             >
-              <Shield className="h-4 w-4" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/bnjcc-logo.png" alt="BNJCC logo" className="h-6 w-6 rounded-full object-contain" />
               <span>BNJCC Admin</span>
             </Link>
             <nav className="flex items-center gap-4 text-sm text-muted-foreground">

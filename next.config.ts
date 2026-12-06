@@ -18,8 +18,11 @@ import type { NextConfig } from "next";
 // only in development (NODE_ENV !== 'production').
 // ---------------------------------------------------------------------------
 const r2AccountId = process.env.R2_ACCOUNT_ID;
-const r2Origin = r2AccountId
-  ? `https://${r2AccountId}.r2.cloudflarestorage.com`
+// Cover both path-style  (https://<account>.r2.cloudflarestorage.com/<bucket>/…)
+// and virtual-hosted style (https://<bucket>.<account>.r2.cloudflarestorage.com/…)
+// that the AWS S3 SDK may generate depending on SDK version and config.
+const r2Origins = r2AccountId
+  ? `https://${r2AccountId}.r2.cloudflarestorage.com https://*.${r2AccountId}.r2.cloudflarestorage.com`
   : "https://*.r2.cloudflarestorage.com";
 
 const cspDirectives = [
@@ -33,10 +36,10 @@ const cspDirectives = [
   "font-src 'self'",
   // Presigned R2 URLs are used for thumbnails, previews, and downloads.
   // Clerk avatars come from img.clerk.com.
-  `img-src 'self' data: blob: ${r2Origin} https://img.clerk.com`,
+  `img-src 'self' data: blob: ${r2Origins} https://img.clerk.com`,
   // connect-src covers: API fetches ('self'), presigned R2 PUT/GET for uploads
   // and downloads, and Clerk's authentication API.
-  `connect-src 'self' ${r2Origin} https://*.clerk.accounts.dev https://accounts.clerk.dev`,
+  `connect-src 'self' ${r2Origins} https://*.clerk.accounts.dev https://accounts.clerk.dev`,
   // frame-src covers Clerk's hosted sign-in iframe.
   "frame-src https://*.clerk.accounts.dev https://accounts.clerk.dev",
   // worker-src: blob: is included for any service-worker registrations.

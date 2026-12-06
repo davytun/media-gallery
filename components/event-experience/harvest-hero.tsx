@@ -29,21 +29,15 @@ export function HarvestHero({
     <>
       <header className={styles.harvestHero}>
         <div className={styles.harvestTopbar}>
-          <div className={styles.harvestBrand}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/harvest-2026/church-emblem.webp"
-              alt="BNJCC church emblem"
-              width={176}
-              height={176}
-              className={styles.harvestEmblem}
-              fetchPriority="high"
-            />
-            <span className={styles.harvestBrandText}>
-              <strong>BNJCC</strong>
-              <span>Media Gallery</span>
-            </span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/bnjcc-logo.png"
+            alt="BNJCC church emblem"
+            width={176}
+            height={176}
+            className={styles.harvestEmblem}
+            fetchPriority="high"
+          />
 
           {uploadsOpen ? (
             <button

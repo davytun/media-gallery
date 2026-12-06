@@ -158,33 +158,33 @@ export function PhotoLightbox({
       onTouchEnd={handleTouchEnd}
     >
       <div className="flex items-center justify-between px-4 py-3 sm:px-6">
-        <span className="text-xs text-white/75 sm:text-sm">
-          {currentIndex + 1} / {photos.length}
+        <span className="text-xs tabular-nums tracking-wide text-white/50 sm:text-sm">
+          {currentIndex + 1} <span className="text-white/30">/</span> {photos.length}
         </span>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setReportOpen((v) => !v)}
             aria-label="Report this photograph"
             aria-expanded={reportOpen}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/8 px-3 text-xs font-medium text-white/80 transition-colors hover:bg-white/15 hover:text-white sm:text-sm"
           >
-            <Flag className="h-4 w-4" />
+            <Flag className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Report</span>
           </button>
           <a
             href={`/api/photos/${photo.id}/download`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white/15 px-3 text-xs font-medium text-white transition-colors hover:bg-white/25 sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/20 hover:text-white sm:text-sm"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-3.5 w-3.5" />
             <span>Download</span>
           </a>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close preview"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-white/10 text-white transition-colors hover:bg-white/20"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/8 text-white/70 transition-colors hover:bg-white/15 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -270,7 +270,7 @@ export function PhotoLightbox({
             type="button"
             onClick={() => navigateTo(currentIndex - 1)}
             aria-label="Previous photograph"
-            className="absolute left-2 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 sm:left-4"
+            className="absolute left-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/8 text-white/70 transition-colors hover:bg-white/15 hover:text-white sm:left-5"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -280,7 +280,7 @@ export function PhotoLightbox({
         <img
           src={photo.preview_url}
           alt={photo.original_filename}
-          className="max-h-[82vh] max-w-full rounded-sm object-contain select-none"
+          className="max-h-[85vh] max-w-full rounded object-contain select-none"
         />
 
         {hasNext && (
@@ -288,7 +288,7 @@ export function PhotoLightbox({
             type="button"
             onClick={() => navigateTo(currentIndex + 1)}
             aria-label="Next photograph"
-            className="absolute right-2 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 sm:right-4"
+            className="absolute right-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/8 text-white/70 transition-colors hover:bg-white/15 hover:text-white sm:right-5"
           >
             <ChevronRight className="h-6 w-6" />
           </button>

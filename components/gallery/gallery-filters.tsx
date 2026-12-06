@@ -1,6 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useState } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
 import type { AlbumFilterItem } from "@/services/albums";
 import styles from "@/components/public-ui.module.css";
 
@@ -31,6 +32,8 @@ export function GalleryFilterBar({
   filters,
   onChange,
 }: GalleryFilterBarProps) {
+  const [dateOpen, setDateOpen] = useState(false);
+
   if (albums.length === 0) return null;
 
   function setAlbum(slug: string | null) {
@@ -47,74 +50,76 @@ export function GalleryFilterBar({
 
   function clearAll() {
     onChange(EMPTY_FILTERS);
+    setDateOpen(false);
   }
 
   const hasDateFilters = Boolean(filters.capturedFrom || filters.capturedTo);
+  const showDates = dateOpen || hasDateFilters;
 
   return (
     <div className={styles.filterBar} role="search" aria-label="Filter photographs">
-      {/* Album pills */}
-      <div className={styles.albumPills} role="group" aria-label="Filter by album">
-        <button
-          type="button"
-          onClick={() => setAlbum(null)}
-          className={`${styles.albumPill} ${!filters.albumSlug ? styles.albumPillActive : ""}`}
-          aria-pressed={!filters.albumSlug}
+      <div className={styles.filterRow}>
+        <select
+          className={styles.albumSelect}
+          value={filters.albumSlug ?? ""}
+          onChange={(e) => setAlbum(e.target.value || null)}
+          aria-label="Filter by album"
         >
-          All photos
-        </button>
-        {albums.map((album) => (
+          <option value="">All photos</option>
+          {albums.map((album) => (
+            <option key={album.id} value={album.slug}>
+              {album.name} ({album.approved_photo_count})
+            </option>
+          ))}
+        </select>
+        <div className={styles.filterActions}>
+          {!filtersAreEmpty(filters) && (
+            <button
+              type="button"
+              onClick={clearAll}
+              className={styles.filterClear}
+              aria-label="Clear all filters"
+            >
+              <X className="h-3 w-3" aria-hidden />
+              Clear
+            </button>
+          )}
           <button
-            key={album.id}
             type="button"
-            onClick={() => setAlbum(album.slug)}
-            className={`${styles.albumPill} ${filters.albumSlug === album.slug ? styles.albumPillActive : ""}`}
-            aria-pressed={filters.albumSlug === album.slug}
+            onClick={() => setDateOpen((v) => !v)}
+            className={`${styles.dateToggle} ${showDates ? styles.dateToggleActive : ""}`}
+            aria-label={showDates ? "Hide date filters" : "Filter by date"}
+            aria-expanded={showDates}
           >
-            {album.name}
+            <SlidersHorizontal size={14} aria-hidden />
           </button>
-        ))}
+        </div>
       </div>
 
-      {/* Date range row */}
-      <div className={styles.dateFilters}>
-        <label className={styles.dateLabel}>
-          <span className={styles.dateLabelText}>From</span>
-          <input
-            type="date"
-            className={styles.dateInput}
-            value={filters.capturedFrom ? filters.capturedFrom.slice(0, 10) : ""}
-            onChange={(e) => setDateFrom(e.target.value)}
-            aria-label="Captured from date"
-          />
-        </label>
-        <label className={styles.dateLabel}>
-          <span className={styles.dateLabelText}>To</span>
-          <input
-            type="date"
-            className={styles.dateInput}
-            value={filters.capturedTo ? filters.capturedTo.slice(0, 10) : ""}
-            onChange={(e) => setDateTo(e.target.value)}
-            aria-label="Captured to date"
-          />
-        </label>
-        {!filtersAreEmpty(filters) && (
-          <button
-            type="button"
-            onClick={clearAll}
-            className={styles.filterClear}
-            aria-label="Clear all filters"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden />
-            Clear
-          </button>
-        )}
-        {!hasDateFilters && filtersAreEmpty(filters) && (
-          <span className={styles.dateHint}>
-            Only photos with a recorded capture date are matched by date.
-          </span>
-        )}
-      </div>
+      {showDates && (
+        <div className={styles.dateFilters}>
+          <label className={styles.dateLabel}>
+            <span className={styles.dateLabelText}>From</span>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={filters.capturedFrom ? filters.capturedFrom.slice(0, 10) : ""}
+              onChange={(e) => setDateFrom(e.target.value)}
+              aria-label="Captured from date"
+            />
+          </label>
+          <label className={styles.dateLabel}>
+            <span className={styles.dateLabelText}>To</span>
+            <input
+              type="date"
+              className={styles.dateInput}
+              value={filters.capturedTo ? filters.capturedTo.slice(0, 10) : ""}
+              onChange={(e) => setDateTo(e.target.value)}
+              aria-label="Captured to date"
+            />
+          </label>
+        </div>
+      )}
     </div>
   );
 }

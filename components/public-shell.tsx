@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Camera } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import styles from "./public-ui.module.css";
 
 export function PublicHeader() {
@@ -11,8 +11,8 @@ export function PublicHeader() {
           className={styles.wordmark}
           aria-label="BNJCC Media Gallery home"
         >
-          <Camera className={styles.brandIcon} strokeWidth={1.5} aria-hidden="true" />
-          <span><span className={styles.brandName}>BNJCC</span><span className={styles.brandSubtitle}>Media Gallery</span></span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/bnjcc-logo.png" alt="BNJCC Media Gallery" className={styles.brandLogo} />
         </Link>
         <nav className={styles.nav} aria-label="Main navigation">
           <Link
