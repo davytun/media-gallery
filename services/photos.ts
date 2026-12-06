@@ -419,6 +419,44 @@ export async function deletePhotos(photoIds: string[]): Promise<number> {
   return deleted.length;
 }
 
+export async function getAdminPhotoDownloadUrls(
+  photoIds: string[]
+): Promise<Array<{ url: string; filename: string }>> {
+  const sql = getSql();
+  const unique = [...new Set(photoIds)];
+  if (unique.length === 0) return [];
+
+  const rows = (await sql`
+    SELECT id, original_filename, high_quality_key
+    FROM photos
+    WHERE id = ANY(${unique}::uuid[])
+      AND high_quality_key IS NOT NULL
+  `) as Array<{
+    id: string;
+    original_filename: string;
+    high_quality_key: string;
+  }>;
+
+  const seen = new Map<string, number>();
+
+  return Promise.all(
+    rows.map(async (row) => {
+      const baseName = row.original_filename.replace(/\.[^.]+$/, "") || "photo";
+      const count = seen.get(baseName) ?? 0;
+      seen.set(baseName, count + 1);
+      const filename =
+        count === 0 ? `${baseName}.jpg` : `${baseName}_${count}.jpg`;
+
+      const url = await createPresignedReadUrl({
+        key: row.high_quality_key,
+        expiresInSeconds: 600,
+      });
+
+      return { url, filename };
+    })
+  );
+}
+
 export async function getApprovedPhotoDownloadUrl(
   photoId: string
 ): Promise<{ downloadUrl: string; filename: string }> {

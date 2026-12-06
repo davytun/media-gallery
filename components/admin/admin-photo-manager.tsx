@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarClock,
+  Download,
   EyeOff,
   FolderPlus,
   Image as ImageIcon,
@@ -337,6 +338,102 @@ export function AdminPhotoManager({
     }
   }
 
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState("");
+
+  async function handleBulkDownload() {
+    const photoIds = Array.from(selectedIds);
+    if (photoIds.length === 0 || downloadBusy) return;
+
+    setDownloadBusy(true);
+    setDownloadProgress("Preparing download links...");
+    setFeedback(null);
+
+    try {
+      const res = await fetch("/api/admin/photos/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoIds }),
+      });
+
+      const data = (await res.json().catch(() => null)) as {
+        files?: Array<{ url: string; filename: string }>;
+        error?: string;
+      } | null;
+
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to get download URLs");
+      }
+
+      const files = data?.files ?? [];
+      if (files.length === 0) {
+        throw new Error("No downloadable photographs found");
+      }
+
+      if (files.length === 1) {
+        setDownloadProgress("Downloading...");
+        const a = document.createElement("a");
+        a.href = files[0].url;
+        a.download = files[0].filename;
+        a.click();
+        setFeedback({ type: "success", text: "Download started." });
+        setDownloadBusy(false);
+        setDownloadProgress("");
+        return;
+      }
+
+      const { zipSync } = await import("fflate");
+
+      const zipData: Record<string, Uint8Array> = {};
+      let done = 0;
+
+      const batchSize = 6;
+      for (let i = 0; i < files.length; i += batchSize) {
+        const batch = files.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map(async (file) => {
+            const response = await fetch(file.url);
+            if (!response.ok) throw new Error(`Failed to fetch ${file.filename}`);
+            const buffer = await response.arrayBuffer();
+            return { filename: file.filename, data: new Uint8Array(buffer) };
+          })
+        );
+
+        for (const result of results) {
+          zipData[result.filename] = result.data;
+          done++;
+          setDownloadProgress(
+            `Downloading ${done}/${files.length} photographs...`
+          );
+        }
+      }
+
+      setDownloadProgress("Creating ZIP file...");
+      const zipped = zipSync(zipData);
+
+      const blob = new Blob([zipped], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${eventName.replace(/[^a-zA-Z0-9_-]/g, "_")}_photos.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      setFeedback({
+        type: "success",
+        text: `Downloaded ${files.length} photograph(s) as ZIP.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Download failed",
+      });
+    } finally {
+      setDownloadBusy(false);
+      setDownloadProgress("");
+    }
+  }
+
   const selectedArray = Array.from(selectedIds);
   const albumsById = new Map(albums.map((album) => [album.id, album]));
   const activeAlbumId = albumsById.has(selectedAlbumId) ? selectedAlbumId : "";
@@ -457,6 +554,20 @@ export function AdminPhotoManager({
           >
             <RotateCcw className="mr-1 h-4 w-4" />
             Restore
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={selectedIds.size === 0 || downloadBusy}
+            onClick={() => void handleBulkDownload()}
+          >
+            {downloadBusy ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-1 h-4 w-4" />
+            )}
+            {downloadProgress || "Download"}
           </Button>
           {singleSelectedPhoto && singleSelectedPhoto.thumbnail_key && (
             <Button
