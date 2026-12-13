@@ -302,7 +302,7 @@ HEIC support may be added later if required.
 |---|---|
 | Public batch size | 20 photographs |
 | Administrator batch size | 100 photographs |
-| Maximum individual file size | 20 MB |
+| Maximum individual file size | 50 MB |
 | Concurrent uploads | 3 |
 | Initial gallery page size | 24 photographs |
 

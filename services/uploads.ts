@@ -272,7 +272,7 @@ export async function completeUpload(params: {
       throw new AppError("Uploaded object is empty", 400);
     }
     if (contentLength > UPLOAD_LIMITS.MAX_FILE_SIZE_BYTES) {
-      throw new AppError("Uploaded file exceeds 20 MB limit", 400);
+      throw new AppError("Uploaded file exceeds 50 MB limit", 400);
     }
 
     const inputBuffer = await getR2ObjectBuffer(existing.staging_key);

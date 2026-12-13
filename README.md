@@ -16,7 +16,7 @@ A mobile-first collection of standalone, shareable church event photography expe
   - Open a shared event link directly, without passing through the homepage or event directory.
   - View approved photographs with cursor-based pagination, with no shared public header, navigation, footer or Admin link.
   - Full-screen lightbox with desktop keyboard navigation, mobile touch swipe, high-quality downloads (`/api/photos/[id]/download`), and accessible photo reporting (`/api/photos/[id]/report`).
-  - Direct-to-R2 multi-photo uploads (JPEG, PNG, WebP up to 20 MB; 20 photos/batch) with consent confirmation, progress bars, retry support, and automatic publication after Sharp validation and processing.
+  - Direct-to-R2 multi-photo uploads (JPEG, PNG, WebP up to 50 MB; 20 photos/batch) with consent confirmation, progress bars, retry support, and automatic publication after Sharp validation and processing.
 - **Secondary Discovery (`/`, `/events`):**
   - Optional homepage and event directory with the existing public header/footer and links to standalone event experiences.
 - **Administration Dashboard (`/admin`, `/admin/events`, `/admin/events/new`, `/admin/events/[id]`, `/admin/events/[id]/photos`):**

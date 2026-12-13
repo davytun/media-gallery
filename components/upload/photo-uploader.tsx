@@ -16,7 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import styles from "@/components/upload/photo-upload-sheet.module.css";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const CONCURRENCY = 3;
 
 type ItemStatus = "ready" | "uploading" | "processing" | "completed" | "failed";
@@ -168,7 +168,7 @@ export function PhotoUploader({
         continue;
       }
       if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-        rejectedMessages.push(`${file.name}: exceeds 20 MB limit`);
+        rejectedMessages.push(`${file.name}: exceeds 50 MB limit`);
         continue;
       }
       accepted.push({
@@ -407,7 +407,7 @@ export function PhotoUploader({
               {items.length === 0 ? "Choose photos" : "Add more photos"}
             </span>
             <span className={styles.pickerHint}>
-              JPEG, PNG or WebP. Up to 20 MB per photo and {maxBatchSize} photos
+              JPEG, PNG or WebP. Up to 50 MB per photo and {maxBatchSize} photos
               per batch.
             </span>
           </button>
@@ -658,7 +658,7 @@ export function PhotoUploader({
             Drag and drop photographs here, or click to select
           </p>
           <p className="text-xs text-muted-foreground">
-            JPEG, PNG, or WebP • Up to 20 MB per photo • Up to {maxBatchSize}{" "}
+            JPEG, PNG, or WebP • Up to 50 MB per photo • Up to {maxBatchSize}{" "}
             photos per batch
           </p>
         </div>

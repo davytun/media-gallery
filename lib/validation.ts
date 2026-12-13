@@ -3,7 +3,7 @@ import { z } from "zod";
 export const UPLOAD_LIMITS = {
   PUBLIC_BATCH_SIZE: Number(process.env.PUBLIC_UPLOAD_BATCH_LIMIT) || 20,
   ADMIN_BATCH_SIZE: Number(process.env.ADMIN_UPLOAD_BATCH_LIMIT) || 100,
-  MAX_FILE_SIZE_BYTES: 20 * 1024 * 1024, // 20 MB
+  MAX_FILE_SIZE_BYTES: 50 * 1024 * 1024, // 50 MB
   EVENT_MAX_PHOTOS: Number(process.env.EVENT_UPLOAD_QUOTA) || 1000,
   PUBLIC_RATE_LIMIT_PER_10M:
     Number(process.env.PUBLIC_UPLOAD_RATE_LIMIT) || 60,
@@ -266,7 +266,7 @@ export const uploadFileItemSchema = z.object({
     .positive("File size must be positive")
     .max(
       UPLOAD_LIMITS.MAX_FILE_SIZE_BYTES,
-      "File exceeds maximum size of 20 MB"
+      "File exceeds maximum size of 50 MB"
     ),
 });
 
